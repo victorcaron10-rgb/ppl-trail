@@ -11,6 +11,6 @@ rm -rf .git
 git init -q -b gh-pages
 git add -A
 git commit -qm "Déploiement $(date '+%Y-%m-%d %H:%M')"
-git push -f "$REMOTE" gh-pages
+git -c credential.helper= -c credential.helper='!gh auth git-credential' push -f "$REMOTE" gh-pages
 rm -rf .git
 echo "Publié."
