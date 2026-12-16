@@ -5,12 +5,15 @@ import { backupDue } from '../core/backup';
 import { formatDayMonth, formatLong, formatShort, isoWeek, weekKey, weekMonth } from '../core/dates';
 import { daysToRace, racePhase, requiredDays } from '../core/race';
 import { levelFor } from '../core/stats';
-import { DAY_LABEL, DAYS, type Day } from '../core/types';
+import { DAY_LABEL, DAYS, type Day, type Session } from '../core/types';
 import { createSession } from '../db';
 import { fmtDuration } from '../core/live';
 import { CASSEL, equipmentPaidOn, runBadges, runTotals, savings } from '../core/extras';
 import { buildPlan, PHASE_ADVICE, PHASE_LABEL, recentBest, weekProgress } from '../core/plan';
 import { RunSheet } from '../app/RunSheet';
+
+const isGhost = (s: Session) =>
+  s.status === 'draft' && s.live?.phase === 'ready' && !s.startedAt && s.entries.every((e) => e.sets.every((x) => !x.done));
 
 const BADGE_ICON: Record<string, string> = { week1: 'PPL', streak4: '4', streak12: '12', streak26: '26', s50: '50', s100: '100', pr1: 'PR', race: '59' };
 
@@ -39,15 +42,15 @@ export default function Home() {
   const phase = racePhase(settings.raceDate, today);
   const required = requiredDays(settings.raceDate, wk);
   const lvl = levelFor(stats.xp);
-  const live = sessions.filter((s) => !s.deletedAt);
+  // une séance ouverte mais jamais lancée (ancienne version de l'app) ne compte pas comme « en cours »
+  const live = sessions.filter((s) => !s.deletedAt && !isGhost(s));
   const monthJokerUsed = stats.validJokers.some((x) => weekMonth(x.week) === today.slice(0, 7));
 
   const open = async (day: Day) => {
     const inWeek = live.filter((s) => s.day === day && weekKey(s.date) === wk);
     const pick = inWeek.find((s) => s.status === 'draft') ?? inWeek.find((s) => s.status === 'done');
     if (pick) return go(`${pick.status === 'draft' && pick.live ? 'live' : 'seance'}/${pick.id}`);
-    const s = await createSession(day, today, true);
-    go(`live/${s.id}`);
+    go(`prep/${day}`);
   };
 
   const recent = [...live].sort((a, b) => (a.date === b.date ? b.createdAt - a.createdAt : a.date < b.date ? 1 : -1)).slice(0, 8);

@@ -4,7 +4,7 @@ import { Ctx, type AppData, type Theme, type Toast } from './app/context';
 import { Icon } from './app/ui';
 import { todayParis } from './core/dates';
 import { computeStats } from './core/stats';
-import { DEFAULT_SETTINGS, type Settings } from './core/types';
+import { DEFAULT_SETTINGS, type Day, type Settings } from './core/types';
 import { db } from './db';
 import Home from './screens/Home';
 import Progress from './screens/Progress';
@@ -91,10 +91,11 @@ export default function App() {
 
   const data: AppData = { exercises, sessions, jokers, runs, settings, stats, today, go, toast, theme, setTheme };
   const [screen, arg] = route.split('/');
-  const inSession = (screen === 'seance' || screen === 'live') && arg;
+  const inSession = (screen === 'seance' || screen === 'live' || screen === 'prep') && arg;
 
   let content;
-  if (inSession && screen === 'live') content = <LiveScreen key={arg} id={arg} />;
+  if (inSession && screen === 'prep') content = <LiveScreen key={'prep-' + arg} day={arg as Day} />;
+  else if (inSession && screen === 'live') content = <LiveScreen key={arg} id={arg} />;
   else if (inSession) content = <SessionScreen key={arg} id={arg} />;
   else if (screen === 'progres') content = <Progress exerciseId={arg} />;
   else if (screen === 'annee') content = <Year />;

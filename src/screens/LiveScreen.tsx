@@ -7,8 +7,8 @@ import { formatShort } from '../core/dates';
 import { after, estimateRemaining, fmtDuration, nextPending, pickSetToDrop, SESSION_BUDGET, WARMUP, WARMUP_SECONDS, type Cursor } from '../core/live';
 import { isHalvingPeriod } from '../core/race';
 import { suggest } from '../core/suggest';
-import { DAY_LABEL, type Exercise, type LiveState, type Session, type SetEntry } from '../core/types';
-import { db, lastSetsFor, saveSession } from '../db';
+import { DAY_LABEL, uid, type Day, type Exercise, type LiveState, type Session, type SetEntry } from '../core/types';
+import { buildEntries, db, lastSetsFor, saveSession } from '../db';
 
 const clock = (t: number) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h');
 
@@ -44,15 +44,38 @@ function useCountdown(endAt: number | undefined, now: number) {
   return left;
 }
 
-export default function LiveScreen({ id }: { id: string }) {
+/**
+ * Séance guidée. Avec `day`, l'écran de départ est un aperçu en mémoire :
+ * rien n'est enregistré tant que la séance n'est pas lancée.
+ */
+export default function LiveScreen({ id, day }: { id?: string; day?: Day }) {
   const app = useApp();
-  const { exercises, sessions, settings, go, toast } = app;
+  const { exercises, sessions, settings, go, toast, today } = app;
   const [s, setS] = useState<Session | null | undefined>(undefined);
+  const persisted = useRef(!!id);
   const now = useNow();
 
   useEffect(() => {
-    db.sessions.get(id).then((x) => setS(x && !x.deletedAt ? x : null));
-  }, [id]);
+    if (id) {
+      db.sessions.get(id).then((x) => setS(x && !x.deletedAt ? x : null));
+    } else if (day) {
+      const t = Date.now();
+      setS({
+        id: uid(),
+        day,
+        date: today,
+        status: 'draft',
+        entries: buildEntries(exercises, sessions, day, today),
+        note: '',
+        feeling: null,
+        createdAt: t,
+        updatedAt: t,
+        live: { phase: 'ready', e: 0, s: 0 },
+      });
+    }
+    // aperçu construit une seule fois à l'ouverture
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, day]);
 
   const live: LiveState = s?.live ?? { phase: 'ready', e: 0, s: 0 };
   useWakeLock(!!s && s.status === 'draft' && live.phase !== 'ready');
@@ -73,7 +96,14 @@ export default function LiveScreen({ id }: { id: string }) {
     const next: Session = structuredClone(s);
     fn(next);
     setS(next);
-    void saveSession(next);
+    if (persisted.current) void saveSession(next);
+  };
+  /** Enregistre l'aperçu (au lancement) et bascule sur l'adresse de la séance. */
+  const persist = async (next: Session, route: 'live' | 'seance') => {
+    persisted.current = true;
+    setS(next);
+    await saveSession(next);
+    window.location.replace(`#/${route}/${next.id}`);
   };
   const setLive = (x: Session, l: LiveState) => void (x.live = l);
 
@@ -130,11 +160,14 @@ export default function LiveScreen({ id }: { id: string }) {
     const est = estimateRemaining(s.entries, exById, nextPending(s.entries, { e: 0, s: 0 }), { warmup: true });
     const start = (warmup: boolean) => {
       unlockAudio();
-      update((x) => {
-        x.startedAt = Date.now();
-        if (warmup) setLive(x, { phase: 'warmup', e: 0, s: 0, endAt: Date.now() + WARMUP_SECONDS * 1000, total: WARMUP_SECONDS });
-        else goWork(x, nextPending(x.entries, { e: 0, s: 0 }));
-      });
+      const x: Session = structuredClone(s);
+      x.startedAt = Date.now();
+      if (warmup) setLive(x, { phase: 'warmup', e: 0, s: 0, endAt: Date.now() + WARMUP_SECONDS * 1000, total: WARMUP_SECONDS });
+      else goWork(x, nextPending(x.entries, { e: 0, s: 0 }));
+      if (persisted.current) {
+        setS(x);
+        void saveSession(x);
+      } else void persist(x, 'live');
     };
     const halving = !s.halved && isHalvingPeriod(settings.raceDate, s.date);
     return (
@@ -189,7 +222,16 @@ export default function LiveScreen({ id }: { id: string }) {
           <button className="btn primary xl" onClick={() => start(true)}>Lancer</button>
           <div className="row-actions" style={{ marginTop: 0 }}>
             <button className="link" onClick={() => start(false)}>Sans échauffement</button>
-            <button className="link" onClick={() => go(`seance/${s.id}`)}>Mode liste</button>
+            <button
+              className="link"
+              onClick={() => {
+                const { live: _l, ...plain } = s;
+                if (persisted.current) go(`seance/${s.id}`);
+                else void persist(plain, 'seance');
+              }}
+            >
+              Mode liste
+            </button>
           </div>
         </div>
       </div>
