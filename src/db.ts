@@ -97,7 +97,7 @@ export function buildEntries(exercises: Exercise[], sessions: Session[], day: Da
     });
 }
 
-export async function createSession(day: Day, date: YMD): Promise<Session> {
+export async function createSession(day: Day, date: YMD, guided = false): Promise<Session> {
   const [exercises, sessions] = await Promise.all([db.exercises.toArray(), db.sessions.toArray()]);
   const now = Date.now();
   const s: Session = {
@@ -110,6 +110,7 @@ export async function createSession(day: Day, date: YMD): Promise<Session> {
     feeling: null,
     createdAt: now,
     updatedAt: now,
+    ...(guided ? { live: { phase: 'ready' as const, e: 0, s: 0 } } : {}),
   };
   await db.sessions.put(s);
   return s;

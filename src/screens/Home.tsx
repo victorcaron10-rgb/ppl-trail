@@ -7,6 +7,7 @@ import { daysToRace, racePhase, requiredDays } from '../core/race';
 import { levelFor } from '../core/stats';
 import { DAY_LABEL, DAYS, type Day } from '../core/types';
 import { createSession } from '../db';
+import { fmtDuration } from '../core/live';
 
 const BADGE_ICON: Record<string, string> = { week1: 'PPL', streak4: '4', streak12: '12', streak26: '26', s50: '50', s100: '100', pr1: 'PR', race: '59' };
 
@@ -40,9 +41,9 @@ export default function Home() {
   const open = async (day: Day) => {
     const inWeek = live.filter((s) => s.day === day && weekKey(s.date) === wk);
     const pick = inWeek.find((s) => s.status === 'draft') ?? inWeek.find((s) => s.status === 'done');
-    if (pick) return go(`seance/${pick.id}`);
-    const s = await createSession(day, today);
-    go(`seance/${s.id}`);
+    if (pick) return go(`${pick.status === 'draft' && pick.live ? 'live' : 'seance'}/${pick.id}`);
+    const s = await createSession(day, today, true);
+    go(`live/${s.id}`);
   };
 
   const recent = [...live].sort((a, b) => (a.date === b.date ? b.createdAt - a.createdAt : a.date < b.date ? 1 : -1)).slice(0, 8);
@@ -110,7 +111,7 @@ export default function Home() {
               <span className="d">{DAY_LABEL[d]}</span>
               {done && <span className="tick">✓</span>}
               <span>
-                <span className="st">{done ? 'Validée' : draft ? 'En cours' : optional ? 'Facultative' : 'À faire'}</span>
+                <span className="st">{done ? 'Validée' : draft ? 'En cours' : optional ? 'Facultative' : 'Lancer ›'}</span>
                 {done && <div className="when">{formatShort(done.date)}</div>}
               </span>
             </button>
@@ -167,13 +168,14 @@ export default function Home() {
             const prs = stats.prBySession.get(s.id)?.length ?? 0;
             return (
               <li key={s.id}>
-                <button className="item" onClick={() => go(`seance/${s.id}`)}>
+                <button className="item" onClick={() => go(`${s.status === 'draft' && s.live ? 'live' : 'seance'}/${s.id}`)}>
                   <span className={'tag' + (s.status === 'draft' ? ' draft' : '')}>{DAY_LABEL[s.day]}</span>
                   <span>
                     {formatShort(s.date)}
                     <br />
                     <span className="small muted">
-                      {s.status === 'draft' ? 'Brouillon' : `+${stats.xpBySession.get(s.id)} XP`}
+                      {s.status === 'draft' ? (s.live && s.live.phase !== 'ready' ? 'En cours' : 'Brouillon') : `+${stats.xpBySession.get(s.id)} XP`}
+                      {s.startedAt && s.finishedAt ? ` · ${fmtDuration((s.finishedAt - s.startedAt) / 1000)}` : ''}
                       {prs > 0 && <span className="pr"> · {prs} RECORD{prs > 1 ? 'S' : ''}</span>}
                     </span>
                   </span>

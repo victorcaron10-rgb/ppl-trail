@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../app/context';
 import { fmtKg, fmtTime, Icon, Sheet, Stepper } from '../app/ui';
-import { formatLong, isoWeek, weekKey } from '../core/dates';
+import { formatLong, isoWeek } from '../core/dates';
 import { isHalvingPeriod, isTaperDay } from '../core/race';
-import { computeStats, levelFor } from '../core/stats';
 import { suggest } from '../core/suggest';
 import { DAY_LABEL, type Exercise, type Session, type SetEntry } from '../core/types';
-import { db, lastSetsFor, restoreSession, saveSession, softDeleteSession, validateSession } from '../db';
+import { db, lastSetsFor, restoreSession, saveSession, softDeleteSession } from '../db';
+import { bell, unlockAudio } from '../app/device';
+import { validateWithSummary } from '../app/validate';
+import { fmtDuration } from '../core/live';
 
 // ── Minuteur de repos (survit à la fermeture : basé sur une heure de fin) ──
 interface TimerState {
@@ -14,32 +16,6 @@ interface TimerState {
   total: number;
 }
 const TIMER_KEY = 'rest-timer';
-let audio: AudioContext | null = null;
-function unlockAudio() {
-  try {
-    audio ??= new AudioContext();
-    if (audio.state === 'suspended') void audio.resume();
-  } catch {
-    /* pas de son */
-  }
-}
-function beep() {
-  if (!audio) return;
-  const t = audio.currentTime;
-  for (const [i, f] of [880, 880, 1320].entries()) {
-    const o = audio.createOscillator();
-    const g = audio.createGain();
-    o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t + i * 0.22);
-    g.gain.exponentialRampToValueAtTime(0.4, t + i * 0.22 + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.22 + 0.18);
-    o.connect(g).connect(audio.destination);
-    o.start(t + i * 0.22);
-    o.stop(t + i * 0.22 + 0.2);
-  }
-  navigator.vibrate?.([200, 100, 200]);
-}
-
 function RestTimer({ timer, setTimer }: { timer: TimerState; setTimer: (t: TimerState | null) => void }) {
   const [now, setNow] = useState(Date.now());
   const beeped = useRef(false);
@@ -52,7 +28,7 @@ function RestTimer({ timer, setTimer }: { timer: TimerState; setTimer: (t: Timer
   useEffect(() => {
     if (left <= 0 && !beeped.current) {
       beeped.current = true;
-      beep();
+      bell();
     }
   }, [left]);
   const over = left <= 0;
@@ -136,25 +112,10 @@ export default function SessionScreen({ id }: { id: string }) {
   const legsOptional = s.day === 'legs' && isTaperDay(settings.raceDate, s.date);
 
   const doValidate = async () => {
-    const checked = s.entries.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0);
-    if (checked === 0) {
-      toast({ msg: 'Coche au moins une série avant de valider.' });
-      return;
-    }
-    const others = sessions.filter((x) => x.id !== s.id);
-    const before = computeStats(others, jokers, settings, today);
-    const after = computeStats([...others, { ...s, status: 'done', validatedAt: Date.now() }], jokers, settings, today);
-    await saveSession(s);
-    await validateSession(s.id);
+    const msg = await validateWithSummary(s, { sessions, jokers, settings, today });
+    if (!msg) return toast({ msg: 'Coche au moins une série avant de valider.' });
     setTimer(null);
-    const gained = after.xp - before.xp;
-    const prs = after.prBySession.get(s.id)?.length ?? 0;
-    const lvlUp = levelFor(after.xp).level > levelFor(before.xp).level;
-    const parts = [`+${gained} XP`];
-    if (prs) parts.push(`${prs} record${prs > 1 ? 's' : ''}`);
-    if (after.weeks.get(weekOf(s))?.complete && !before.weeks.get(weekOf(s))?.complete) parts.push('semaine complète');
-    if (lvlUp) parts.push(`niveau ${levelFor(after.xp).name} !`);
-    toast({ msg: `Séance validée · ${parts.join(' · ')}` });
+    toast({ msg });
     go('');
   };
 
@@ -182,6 +143,7 @@ export default function SessionScreen({ id }: { id: string }) {
 
       <p className="kicker" style={{ marginTop: 12 }}>
         Semaine {isoWeek(s.date).week} · {s.status === 'done' ? 'Validée — modifications enregistrées' : 'Brouillon enregistré à chaque saisie'}
+        {s.startedAt && s.finishedAt ? ` · ${fmtDuration((s.finishedAt - s.startedAt) / 1000)}` : ''}
       </p>
 
       {legsOptional && <div className="banner"><span className="t">Derniers jours avant la course : cette séance Legs est facultative.</span></div>}
@@ -336,7 +298,10 @@ export default function SessionScreen({ id }: { id: string }) {
       ) : (
         <div className="dock">
           {s.status === 'draft' ? (
-            <button className="btn primary" onClick={doValidate}>Valider la séance</button>
+            <>
+              <button className="btn" onClick={() => go(`live/${s.id}`)}>Guidé</button>
+              <button className="btn primary" style={{ flex: 2 }} onClick={doValidate}>Valider</button>
+            </>
           ) : (
             <button className="btn dark" onClick={() => go('')}>Terminé</button>
           )}
@@ -358,4 +323,3 @@ export default function SessionScreen({ id }: { id: string }) {
   );
 }
 
-const weekOf = (s: Session) => weekKey(s.date);

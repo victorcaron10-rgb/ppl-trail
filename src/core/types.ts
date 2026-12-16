@@ -50,6 +50,22 @@ export interface Session {
   updatedAt: number;
   validatedAt?: number;
   deletedAt?: number;
+  /** séance guidée : début / fin réels */
+  startedAt?: number;
+  finishedAt?: number;
+  /** état du mode guidé, pour reprendre exactement où on en était */
+  live?: LiveState;
+}
+
+export type LivePhase = 'ready' | 'warmup' | 'work' | 'rest' | 'finish';
+export interface LiveState {
+  phase: LivePhase;
+  /** série en cours : index d'exercice et de série */
+  e: number;
+  s: number;
+  /** fin du repos ou de l'échauffement (timestamp) */
+  endAt?: number;
+  total?: number;
 }
 
 export type JokerReason = 'maladie' | 'travail' | 'récupération';

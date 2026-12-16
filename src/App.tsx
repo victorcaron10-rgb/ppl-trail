@@ -8,6 +8,7 @@ import { DEFAULT_SETTINGS, type Settings } from './core/types';
 import { db } from './db';
 import Home from './screens/Home';
 import Progress from './screens/Progress';
+import LiveScreen from './screens/LiveScreen';
 import SessionScreen from './screens/SessionScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import Year from './screens/Year';
@@ -89,10 +90,11 @@ export default function App() {
 
   const data: AppData = { exercises, sessions, jokers, settings, stats, today, go, toast, theme, setTheme };
   const [screen, arg] = route.split('/');
-  const inSession = screen === 'seance' && arg;
+  const inSession = (screen === 'seance' || screen === 'live') && arg;
 
   let content;
-  if (inSession) content = <SessionScreen key={arg} id={arg} />;
+  if (inSession && screen === 'live') content = <LiveScreen key={arg} id={arg} />;
+  else if (inSession) content = <SessionScreen key={arg} id={arg} />;
   else if (screen === 'progres') content = <Progress exerciseId={arg} />;
   else if (screen === 'annee') content = <Year />;
   else if (screen === 'reglages') content = <SettingsScreen />;

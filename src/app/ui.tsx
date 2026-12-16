@@ -69,6 +69,7 @@ export function Stepper({
   decimal = false,
   label,
   placeholder,
+  xl = false,
 }: {
   value: number | null;
   onChange: (v: number | null) => void;
@@ -77,6 +78,7 @@ export function Stepper({
   decimal?: boolean;
   label: string;
   placeholder?: string;
+  xl?: boolean;
 }) {
   const [text, setText] = useState(fmtNum(value));
   useEffect(() => {
@@ -88,7 +90,7 @@ export function Stepper({
     onChange(Math.max(min, Math.round((value + d) * 100) / 100));
   };
   return (
-    <div className="stepper">
+    <div className={'stepper' + (xl ? ' xl' : '')}>
       <button type="button" aria-label={`${label} moins`} onClick={() => bump(-step)}>−</button>
       <input
         aria-label={label}
