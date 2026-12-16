@@ -152,6 +152,8 @@ export default function SettingsScreen() {
         <NumField key={`d${settings.raceDistance}`} label="Distance (km)" value={settings.raceDistance} onCommit={(n) => saveSettings({ raceDistance: n })} />
         <NumField key={`e${settings.raceElevation}`} label="D+ (m)" value={settings.raceElevation} onCommit={(n) => saveSettings({ raceElevation: n })} />
       </div>
+      <NumField key={`b${settings.runBaseKm}`} label="Volume course actuel (km/semaine)" value={settings.runBaseKm} onCommit={(n) => saveSettings({ runBaseKm: n })} />
+      <p className="small muted">Sert au plan tant que tu n’as pas 2 semaines de sorties enregistrées.</p>
       {diffDays(today, settings.raceDate) >= 0 && (
         <button
           className={'btn block' + (raceDone ? '' : ' primary')}

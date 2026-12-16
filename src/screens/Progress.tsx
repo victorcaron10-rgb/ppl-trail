@@ -4,7 +4,9 @@ import { fmtKg } from '../app/ui';
 import { formatDayMonth, formatShort } from '../core/dates';
 import { exerciseHistory, type Perf } from '../core/stats';
 import { DAY_LABEL, DAYS, RUN_TYPE_LABEL, type Day, type Exercise, type Run } from '../core/types';
-import { CASSEL, fmtHMS, liveRuns, pace, runTotals, weeklyKm } from '../core/extras';
+import { CASSEL, fmtHMS, liveRuns, pace, runBadges, runTotals, weeklyKm } from '../core/extras';
+import { buildPlan, PHASE_ADVICE, PHASE_LABEL, weekProgress } from '../core/plan';
+import { parseWeekKey, weekMonday } from '../core/dates';
 import { weekKey } from '../core/dates';
 import { RunSheet } from '../app/RunSheet';
 
@@ -201,6 +203,17 @@ function RunProgress() {
       </svg>
       <p className="legend"><span>km par semaine · 12 dernières semaines (n° de semaine)</span></p>
       <button className="btn primary block" style={{ marginTop: 12 }} onClick={() => setEdit('new')}>+ Ajouter une sortie</button>
+      <PlanTable />
+      <h2 className="section">Badges course</h2>
+      <div className="badges">
+        {runBadges(runs).map((b) => (
+          <div key={b.id} className={'badge' + (b.earned ? ' on' : '')} title={b.hint}>
+            <span className="ic" style={{ fontSize: b.icon.length > 3 ? 20 : 26 }}>{b.icon}</span>
+            <span className="bl">{b.label}</span>
+          </div>
+        ))}
+      </div>
+      <p className="small muted">Touche un badge pour voir la condition. Les étapes suivent tes vraies sorties : corriger ou supprimer une sortie met tout à jour.</p>
       <h2 className="section">Sorties</h2>
       {list.length === 0 ? (
         <p className="muted">Aucune sortie pour l’instant.</p>
@@ -222,6 +235,53 @@ function RunProgress() {
         </ul>
       )}
       {edit && <RunSheet run={edit === 'new' ? undefined : edit} onClose={() => setEdit(null)} />}
+    </>
+  );
+}
+
+function PlanTable() {
+  const { runs, today, settings } = useApp();
+  const wk = weekKey(today);
+  const plan = buildPlan({ ...settings, runs, today, baseKm: settings.runBaseKm });
+  if (!plan.length) return null;
+  const cur = plan.find((w) => w.week === wk) ?? plan[0];
+  return (
+    <>
+      <h2 className="section">Plan jusqu’au jour J</h2>
+      <div className="plan-card">
+        <div className="pc-head">
+          <span className="display" style={{ fontSize: 24 }}>Cette semaine : {PHASE_LABEL[cur.phase]}</span>
+        </div>
+        <ul className="advice">
+          {PHASE_ADVICE[cur.phase].map((a) => <li key={a}>{a}</li>)}
+        </ul>
+      </div>
+      <table className="plan">
+        <thead>
+          <tr><th>Sem.</th><th>Phase</th><th>km</th><th>D+</th><th>Long</th></tr>
+        </thead>
+        <tbody>
+          {plan.map((w) => {
+            const done = w.week <= wk ? weekProgress(runs, w.week) : null;
+            return (
+              <tr key={w.week} className={(w.week === wk ? 'cur ' : '') + (w.recovery ? 'rec ' : '') + 'ph-' + w.phase}>
+                <td>
+                  <b>{parseWeekKey(w.week).week}</b>
+                  <br />
+                  <span className="muted">{formatDayMonth(weekMonday(w.week))}</span>
+                </td>
+                <td>{w.n === 0 ? 'Course' : PHASE_LABEL[w.phase]}{w.recovery ? ' ↓' : ''}</td>
+                <td>{done ? <>{Math.round(done.km)}<span className="muted">/{w.km}</span></> : w.km}</td>
+                <td>{done ? <>{done.dplus}<span className="muted">/{w.dplus}</span></> : w.dplus}</td>
+                <td>{w.longRun || '–'}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="small muted">
+        Suggestions indicatives : +10 % par semaine au plus, une semaine allégée (↓) toutes les 4, affûtage les 2 dernières semaines. Le plan se recale chaque semaine sur tes vraies sorties. Écoute ton corps avant tout.
+      </p>
     </>
   );
 }

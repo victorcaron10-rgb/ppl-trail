@@ -102,6 +102,8 @@ export interface Settings {
   gymSince: YMD | null;
   /** coût du matériel acheté, pour voir quand il est amorti (0 = masqué) */
   equipmentCost: number;
+  /** volume de course actuel (km/sem), utilisé tant qu'il n'y a pas 2 semaines de sorties */
+  runBaseKm: number;
 }
 
 export type RunType = 'footing' | 'trail' | 'fractionné' | 'longue';
@@ -139,6 +141,7 @@ export const DEFAULT_SETTINGS = (now = Date.now()): Settings => ({
   gymMonthly: 50,
   gymSince: null,
   equipmentCost: 0,
+  runBaseKm: 40,
 });
 
 export const uid = () =>

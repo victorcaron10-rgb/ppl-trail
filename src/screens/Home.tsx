@@ -8,9 +8,9 @@ import { levelFor } from '../core/stats';
 import { DAY_LABEL, DAYS, type Day } from '../core/types';
 import { createSession } from '../db';
 import { fmtDuration } from '../core/live';
-import { CASSEL, equipmentPaidOn, fmtHMS, runsOfWeek, runTotals, savings } from '../core/extras';
+import { CASSEL, equipmentPaidOn, runBadges, runTotals, savings } from '../core/extras';
+import { buildPlan, PHASE_ADVICE, PHASE_LABEL, recentBest, weekProgress } from '../core/plan';
 import { RunSheet } from '../app/RunSheet';
-import { RUN_TYPE_LABEL } from '../core/types';
 
 const BADGE_ICON: Record<string, string> = { week1: 'PPL', streak4: '4', streak12: '12', streak26: '26', s50: '50', s100: '100', pr1: 'PR', race: '59' };
 
@@ -236,39 +236,69 @@ function PastSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
+function Gauge({ label, value, target, unit }: { label: string; value: number; target: number; unit: string }) {
+  const pct = target > 0 ? Math.min(1, value / target) : 0;
+  const f = (n: number) => (Math.round(n * 10) / 10).toLocaleString('fr-FR');
+  return (
+    <div className="gauge">
+      <div className="gl">
+        <span className="kicker">{label}</span>
+        <span className="num">
+          {f(value)}
+          <span className="muted"> / {f(target)} {unit}</span>
+        </span>
+      </div>
+      <div className="gb">
+        <i style={{ width: `${pct * 100}%` }} className={pct >= 1 ? 'full' : ''} />
+      </div>
+    </div>
+  );
+}
+
 function RunBlock({ onAdd }: { onAdd: () => void }) {
-  const { runs, today, go } = useApp();
-  const week = runTotals(runsOfWeek(runs, weekKey(today)));
+  const { runs, today, go, settings } = useApp();
+  const wk = weekKey(today);
+  const plan = buildPlan({ ...settings, runs, today, baseKm: settings.runBaseKm });
+  const target = plan.find((w) => w.week === wk);
+  const prog = weekProgress(runs, wk);
+  const best = recentBest(runs, today);
   const all = runTotals(runs);
+  const badges = runBadges(runs);
+  const next = badges.find((b) => !b.earned);
   const fmtKm = (n: number) => (Math.round(n * 10) / 10).toLocaleString('fr-FR');
-  const last = [...runs].filter((r) => !r.deletedAt).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
   return (
     <>
-      <div className="stat-row" style={{ marginTop: 0 }}>
-        <div className="stat">
-          <div className="v">{fmtKm(week.km)}</div>
-          <div className="l">km cette semaine</div>
-          <div className="small muted">{week.count} sortie{week.count > 1 ? 's' : ''} · {fmtHMS(week.seconds)}</div>
+      {target ? (
+        <div className="plan-card">
+          <div className="pc-head">
+            <span className="display" style={{ fontSize: 26 }}>{PHASE_LABEL[target.phase]}</span>
+            <span className="kicker">{target.recovery ? 'semaine allégée · ' : ''}{target.n > 0 ? `S-${target.n}` : ''}</span>
+          </div>
+          <Gauge label="Km semaine" value={prog.km} target={target.km} unit="km" />
+          <Gauge label="D+ semaine" value={prog.dplus} target={target.dplus} unit="m" />
+          {target.longRun > 0 && <Gauge label="Sortie longue" value={prog.longest} target={target.longRun} unit="km" />}
+          <p className="small" style={{ margin: '8px 0 0' }}>→ {PHASE_ADVICE[target.phase][0]}</p>
         </div>
-        <div className="stat">
-          <div className="v">{week.dplus.toLocaleString('fr-FR')}</div>
-          <div className="l">m D+ cette semaine</div>
-          <div className="small muted">{(week.dplus / CASSEL).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} × mont Cassel</div>
-        </div>
+      ) : (
+        <p className="small muted">Pas de plan en cours : choisis ta prochaine course dans les réglages.</p>
+      )}
+      <div className="profile-cmp">
+        <span className="kicker">Profil course · 30 derniers jours</span>
+        <Gauge label="Plus longue sortie" value={best.longest} target={settings.raceDistance} unit="km" />
+        <Gauge label="Plus gros D+" value={best.maxDplus} target={settings.raceElevation} unit="m" />
       </div>
       {all.count > 0 && (
         <p className="small muted">
           Au total : {fmtKm(all.km)} km et {all.dplus.toLocaleString('fr-FR')} m D+, soit {Math.floor(all.dplus / CASSEL)} montées du mont Cassel (176 m).
-          {last && (
-            <>
-              {' '}Dernière : {RUN_TYPE_LABEL[last.type].toLowerCase()}, {formatShort(last.date)}
-            </>
-          )}
         </p>
       )}
+      <p className="small">
+        <b>Badges course : {badges.filter((b) => b.earned).length}/{badges.length}</b>
+        {next ? ` · prochaine étape : ${next.label} (${next.hint.toLowerCase()})` : ' · tout est débloqué !'}
+      </p>
       <div className="row-actions">
         <button className="btn primary" onClick={onAdd}>+ Sortie</button>
-        <button className="btn" onClick={() => go('progres/course')}>Historique</button>
+        <button className="btn" onClick={() => go('progres/course')}>Plan & sorties</button>
       </div>
     </>
   );

@@ -67,3 +67,43 @@ export function equipmentPaidOn(s: Pick<Settings, 'gymMonthly' | 'gymSince' | 'c
   start.setUTCDate(start.getUTCDate() + days);
   return start.toISOString().slice(0, 10);
 }
+
+// ── Badges course : des étapes ───────────────────────────────────────────
+export interface RunBadge {
+  id: string;
+  icon: string;
+  label: string;
+  hint: string;
+  earned: boolean;
+  when?: YMD;
+}
+
+export function runBadges(runs: Run[]): RunBadge[] {
+  const list = liveRuns(runs).sort((a, b) => (a.date === b.date ? a.createdAt - b.createdAt : a.date < b.date ? -1 : 1));
+  const firstWhere = (f: (r: Run) => boolean) => list.find(f)?.date;
+  const cumulWhen = (key: 'distance' | 'elevation', goal: number) => {
+    let t = 0;
+    for (const r of list) {
+      t += r[key];
+      if (t >= goal) return r.date;
+    }
+    return undefined;
+  };
+  const defs: [string, string, string, string, YMD | undefined][] = [
+    ['r1', '1', 'Première sortie', 'Enregistrer une sortie', list[0]?.date],
+    ['d10', '10', '10 km', 'Une sortie de 10 km', firstWhere((r) => r.distance >= 10)],
+    ['d21', '21', 'Semi', 'Une sortie de 21,1 km', firstWhere((r) => r.distance >= 21.1)],
+    ['d30', '30', '30 km', 'Une sortie de 30 km', firstWhere((r) => r.distance >= 30)],
+    ['d42', '42', 'Marathon', 'Une sortie de 42,2 km', firstWhere((r) => r.distance >= 42.195)],
+    ['d50', '50+', 'Ultra', 'Une sortie de 50 km ou plus', firstWhere((r) => r.distance >= 50)],
+    ['e500', '500', 'Grimpeur', 'Une sortie avec 500 m D+', firstWhere((r) => r.elevation >= 500)],
+    ['e1000', '1000', 'Profil course', 'Une sortie avec 1 000 m D+', firstWhere((r) => r.elevation >= 1000)],
+    ['c10', '10×', '10 Cassel', `${10 * CASSEL} m D+ cumulés (10 × mont Cassel)`, cumulWhen('elevation', 10 * CASSEL)],
+    ['c50', '50×', '50 Cassel', `${(50 * CASSEL).toLocaleString('fr-FR')} m D+ cumulés`, cumulWhen('elevation', 50 * CASSEL)],
+    ['ev', '8849', 'Everest', '8 849 m D+ cumulés', cumulWhen('elevation', 8849)],
+    ['k100', '100', '100 km', '100 km cumulés', cumulWhen('distance', 100)],
+    ['k500', '500', '500 km', '500 km cumulés', cumulWhen('distance', 500)],
+    ['k1000', '1000', '1 000 km', '1 000 km cumulés', cumulWhen('distance', 1000)],
+  ];
+  return defs.map(([id, icon, label, hint, when]) => ({ id, icon, label, hint, earned: !!when, when }));
+}
