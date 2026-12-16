@@ -244,7 +244,7 @@ export default function LiveScreen({ id, day }: { id?: string; day?: Day }) {
     return (
       <div className={'page lv' + (over ? ' lv-go' : '')}>
         {topBar}
-        <div className="kicker lv-phase">Échauffement · kettlebell 8 kg</div>
+        <div className="kicker lv-phase">Échauffement · kettlebell 10 kg</div>
         <div className="lv-count num">{over ? 'GO' : fmtTime(left)}</div>
         <ul className="lv-warm">
           {WARMUP[s.day].map((m) => (
