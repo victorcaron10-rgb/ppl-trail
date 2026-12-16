@@ -8,6 +8,9 @@ import { levelFor } from '../core/stats';
 import { DAY_LABEL, DAYS, type Day } from '../core/types';
 import { createSession } from '../db';
 import { fmtDuration } from '../core/live';
+import { CASSEL, equipmentPaidOn, fmtHMS, runsOfWeek, runTotals, savings } from '../core/extras';
+import { RunSheet } from '../app/RunSheet';
+import { RUN_TYPE_LABEL } from '../core/types';
 
 const BADGE_ICON: Record<string, string> = { week1: 'PPL', streak4: '4', streak12: '12', streak26: '26', s50: '50', s100: '100', pr1: 'PR', race: '59' };
 
@@ -30,6 +33,7 @@ function Profile({ progress }: { progress: number }) {
 export default function Home() {
   const { sessions, settings, stats, today, go } = useApp();
   const [pastOpen, setPastOpen] = useState(false);
+  const [runOpen, setRunOpen] = useState(false);
   const wk = weekKey(today);
   const j = daysToRace(settings.raceDate, today);
   const phase = racePhase(settings.raceDate, today);
@@ -144,9 +148,14 @@ export default function Home() {
         <div className="stat">
           <div className="v">{monthJokerUsed ? 0 : 1}</div>
           <div className="l">joker ce mois</div>
-          <div className="small muted">{stats.done.length} séances au total</div>
+          <div className="small muted">{stats.done.length} séance{stats.done.length > 1 ? 's' : ''} au total</div>
         </div>
       </div>
+
+      <h2 className="section">Course à pied</h2>
+      <RunBlock onAdd={() => setRunOpen(true)} />
+
+      <SavingsBlock />
 
       <h2 className="section">Badges</h2>
       <div className="badges">
@@ -187,6 +196,7 @@ export default function Home() {
         </ul>
       )}
       {pastOpen && <PastSheet onClose={() => setPastOpen(false)} />}
+      {runOpen && <RunSheet onClose={() => setRunOpen(false)} />}
     </div>
   );
 }
@@ -223,5 +233,60 @@ function PastSheet({ onClose }: { onClose: () => void }) {
         Saisir
       </button>
     </Sheet>
+  );
+}
+
+function RunBlock({ onAdd }: { onAdd: () => void }) {
+  const { runs, today, go } = useApp();
+  const week = runTotals(runsOfWeek(runs, weekKey(today)));
+  const all = runTotals(runs);
+  const fmtKm = (n: number) => (Math.round(n * 10) / 10).toLocaleString('fr-FR');
+  const last = [...runs].filter((r) => !r.deletedAt).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  return (
+    <>
+      <div className="stat-row" style={{ marginTop: 0 }}>
+        <div className="stat">
+          <div className="v">{fmtKm(week.km)}</div>
+          <div className="l">km cette semaine</div>
+          <div className="small muted">{week.count} sortie{week.count > 1 ? 's' : ''} · {fmtHMS(week.seconds)}</div>
+        </div>
+        <div className="stat">
+          <div className="v">{week.dplus.toLocaleString('fr-FR')}</div>
+          <div className="l">m D+ cette semaine</div>
+          <div className="small muted">{(week.dplus / CASSEL).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} × mont Cassel</div>
+        </div>
+      </div>
+      {all.count > 0 && (
+        <p className="small muted">
+          Au total : {fmtKm(all.km)} km et {all.dplus.toLocaleString('fr-FR')} m D+, soit {Math.floor(all.dplus / CASSEL)} montées du mont Cassel (176 m).
+          {last && (
+            <>
+              {' '}Dernière : {RUN_TYPE_LABEL[last.type].toLowerCase()}, {formatShort(last.date)}
+            </>
+          )}
+        </p>
+      )}
+      <div className="row-actions">
+        <button className="btn primary" onClick={onAdd}>+ Sortie</button>
+        <button className="btn" onClick={() => go('progres/course')}>Historique</button>
+      </div>
+    </>
+  );
+}
+
+function SavingsBlock() {
+  const { settings, today, go } = useApp();
+  if (settings.gymMonthly <= 0) return null;
+  const euros = savings(settings, today);
+  const paid = equipmentPaidOn(settings);
+  return (
+    <button className="savings" onClick={() => go('reglages')}>
+      <span className="kicker">Économisé sans salle</span>
+      <span className="eur num">{euros.toLocaleString('fr-FR')} €</span>
+      <span className="small">
+        {settings.gymMonthly} € par mois d’abonnement évités
+        {paid ? (paid <= today ? ' · matériel remboursé ✓' : ` · matériel remboursé le ${formatShort(paid)}`) : ''}
+      </span>
+    </button>
   );
 }

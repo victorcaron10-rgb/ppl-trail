@@ -3,7 +3,10 @@ import { useApp } from '../app/context';
 import { fmtKg } from '../app/ui';
 import { formatDayMonth, formatShort } from '../core/dates';
 import { exerciseHistory, type Perf } from '../core/stats';
-import { DAY_LABEL, DAYS, type Day, type Exercise } from '../core/types';
+import { DAY_LABEL, DAYS, RUN_TYPE_LABEL, type Day, type Exercise, type Run } from '../core/types';
+import { CASSEL, fmtHMS, liveRuns, pace, runTotals, weeklyKm } from '../core/extras';
+import { weekKey } from '../core/dates';
+import { RunSheet } from '../app/RunSheet';
 
 function Chart({ points, ex }: { points: { date: string; best: Perf }[]; ex: Exercise }) {
   const W = 358;
@@ -66,7 +69,9 @@ function Chart({ points, ex }: { points: { date: string; best: Perf }[]; ex: Exe
 export default function Progress({ exerciseId }: { exerciseId?: string }) {
   const { exercises, stats, go } = useApp();
   const initial = exercises.find((e) => e.id === exerciseId);
-  const [day, setDay] = useState<Day>(initial?.day ?? 'push');
+  const [dayState, setDay] = useState<Day | 'course'>(exerciseId === 'course' ? 'course' : (initial?.day ?? 'push'));
+  const isCourse = dayState === 'course';
+  const day: Day = isCourse ? 'push' : (dayState as Day);
   const withHistory = new Set(stats.records.keys());
   const list = exercises
     .filter((e) => e.day === day && (!e.archived || withHistory.has(e.id)))
@@ -82,11 +87,13 @@ export default function Progress({ exerciseId }: { exerciseId?: string }) {
       <h1 className="title">Progrès</h1>
       <div className="seg">
         {DAYS.map((d) => (
-          <button key={d} className={d === day ? 'on' : ''} onClick={() => { setDay(d); go('progres'); }}>
+          <button key={d} className={!isCourse && d === day ? 'on' : ''} onClick={() => { setDay(d); go('progres'); }}>
             {DAY_LABEL[d]}
           </button>
         ))}
+        <button className={isCourse ? 'on' : ''} onClick={() => { setDay('course'); go('progres/course'); }}>Course</button>
       </div>
+      {isCourse ? <RunProgress /> : <>
       <div className="chips" style={{ marginTop: 12 }}>
         {list.map((e) => (
           <button key={e.id} className={e.id === ex?.id ? 'on' : ''} onClick={() => go(`progres/${e.id}`)}>
@@ -151,6 +158,70 @@ export default function Progress({ exerciseId }: { exerciseId?: string }) {
           )}
         </>
       )}
+      </>}
     </div>
+  );
+}
+
+function RunProgress() {
+  const { runs, today } = useApp();
+  const [edit, setEdit] = useState<Run | null | 'new'>(null);
+  const all = runTotals(runs);
+  const yearRuns = liveRuns(runs).filter((r) => r.date.startsWith(today.slice(0, 4)));
+  const year = runTotals(yearRuns);
+  const weeks = weeklyKm(runs, weekKey(today), 12);
+  const max = Math.max(10, ...weeks.map((w) => w.km));
+  const list = [...liveRuns(runs)].sort((a, b) => (a.date === b.date ? b.createdAt - a.createdAt : a.date < b.date ? 1 : -1));
+  const fmtKm = (n: number) => (Math.round(n * 10) / 10).toLocaleString('fr-FR');
+  const W = 358, H = 150, bw = W / 12;
+  return (
+    <>
+      <div className="record">
+        <div className="kicker" style={{ color: 'inherit', opacity: 0.75 }}>Depuis le début</div>
+        <div className="v">{fmtKm(all.km)} km</div>
+        <div className="small">
+          {all.dplus.toLocaleString('fr-FR')} m D+ · {Math.floor(all.dplus / CASSEL)} × mont Cassel · {all.count} sortie{all.count > 1 ? "s" : ""} · {fmtHMS(all.seconds)}
+        </div>
+      </div>
+      <p className="small muted" style={{ marginTop: 8 }}>
+        Cette année : {fmtKm(year.km)} km · {year.dplus.toLocaleString('fr-FR')} m D+
+      </p>
+      <svg className="chart run-bars" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Kilomètres par semaine, 12 dernières semaines">
+        {weeks.map((w, i) => {
+          const h = ((H - 26) * w.km) / max;
+          return (
+            <g key={w.week}>
+              <rect className="bg" x={i * bw + 3} y={4} width={bw - 6} height={H - 26} />
+              <rect className="b" x={i * bw + 3} y={4 + (H - 26) - h} width={bw - 6} height={h} />
+              {w.km > 0 && <text x={i * bw + bw / 2} y={4 + (H - 26) - h - 4} textAnchor="middle">{Math.round(w.km)}</text>}
+              <text x={i * bw + bw / 2} y={H - 6} textAnchor="middle">{w.week.slice(-2)}</text>
+            </g>
+          );
+        })}
+      </svg>
+      <p className="legend"><span>km par semaine · 12 dernières semaines (n° de semaine)</span></p>
+      <button className="btn primary block" style={{ marginTop: 12 }} onClick={() => setEdit('new')}>+ Ajouter une sortie</button>
+      <h2 className="section">Sorties</h2>
+      {list.length === 0 ? (
+        <p className="muted">Aucune sortie pour l’instant.</p>
+      ) : (
+        <ul className="list">
+          {list.map((r) => (
+            <li key={r.id}>
+              <button className="item" onClick={() => setEdit(r)}>
+                <span className="tag" style={{ background: 'var(--pine)' }}>{RUN_TYPE_LABEL[r.type].split(' ')[0]}</span>
+                <span>
+                  <span className="sets-txt">{fmtKm(r.distance)} km · {r.elevation} m D+</span>
+                  <br />
+                  <span className="small muted">{formatShort(r.date)} · {fmtHMS(r.duration)} · {pace(r.distance, r.duration)}/km</span>
+                </span>
+                <span className="chev">›</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {edit && <RunSheet run={edit === 'new' ? undefined : edit} onClose={() => setEdit(null)} />}
+    </>
   );
 }

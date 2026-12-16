@@ -70,6 +70,7 @@ export default function App() {
   const exercises = useLiveQuery(() => db.exercises.toArray());
   const sessions = useLiveQuery(() => db.sessions.toArray());
   const jokers = useLiveQuery(() => db.jokers.toArray());
+  const runs = useLiveQuery(() => db.runs.toArray());
   const settingsRow = useLiveQuery(() => db.kv.get('settings'));
 
   const settings: Settings = useMemo(() => ({ ...DEFAULT_SETTINGS(), ...((settingsRow?.value as Settings) ?? {}) }), [settingsRow]);
@@ -86,9 +87,9 @@ export default function App() {
     timer.current = window.setTimeout(() => setToast(null), t.action ? 8000 : 3500);
   }, []);
 
-  if (!exercises || !sessions || !jokers || settingsRow === undefined) return null;
+  if (!exercises || !sessions || !jokers || !runs || settingsRow === undefined) return null;
 
-  const data: AppData = { exercises, sessions, jokers, settings, stats, today, go, toast, theme, setTheme };
+  const data: AppData = { exercises, sessions, jokers, runs, settings, stats, today, go, toast, theme, setTheme };
   const [screen, arg] = route.split('/');
   const inSession = (screen === 'seance' || screen === 'live') && arg;
 

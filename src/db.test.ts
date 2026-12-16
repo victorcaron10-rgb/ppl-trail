@@ -9,6 +9,7 @@ import {
   moveExercise,
   PplDB,
   restoreSession,
+  saveRun,
   saveSession,
   softDeleteSession,
   useDatabase,
@@ -83,12 +84,15 @@ describe('base locale', () => {
   it('export puis import restaure exactement les données', async () => {
     const s = await createSession('pull', '2026-12-08');
     await validateSession(s.id);
+    await saveRun({ id: 'r1', date: '2026-12-09', type: 'trail', distance: 15, elevation: 420, duration: 5400, feeling: 6, note: '', createdAt: 1, updatedAt: 1 });
     const backup = JSON.stringify(await exportData());
+    await db().runs.clear();
     await db().sessions.clear();
     await db().exercises.clear();
     await importData(backup);
     expect(await db().sessions.count()).toBe(1);
     expect(await db().exercises.count()).toBe(17);
+    expect(await db().runs.get('r1')).toMatchObject({ distance: 15, elevation: 420 });
     expect((await getSettings()).raceDate).toBe('2027-04-25');
   });
 
@@ -98,7 +102,23 @@ describe('base locale', () => {
     expect(await db().sessions.get(s.id)).toBeDefined();
   });
 
-  it('une nouvelle version du schéma ne perd pas l’historique', async () => {
+  it('passage de la base v1 à v2 (course à pied) sans perte', async () => {
+    const { default: Dexie } = await import('dexie');
+    const name = `v1to2-${k}`;
+    const old = new Dexie(name);
+    old.version(1).stores({ exercises: 'id, day, order', sessions: 'id, date, day, status', jokers: 'id, week', kv: 'key' });
+    await old.table('sessions').put({ id: 'keep', day: 'push', date: '2026-12-07', status: 'done', entries: [], note: '', feeling: 7, createdAt: 1, updatedAt: 1 });
+    await old.table('jokers').put({ id: 'j', week: '2026-W49', reason: 'maladie', createdAt: 1 });
+    old.close();
+    const v2 = new PplDB(name);
+    expect(await v2.sessions.get('keep')).toMatchObject({ feeling: 7 });
+    expect(await v2.jokers.count()).toBe(1);
+    await v2.runs.put({ id: 'r', date: '2026-12-08', type: 'trail', distance: 12, elevation: 300, duration: 4000, feeling: null, note: '', createdAt: 1, updatedAt: 1 });
+    expect(await v2.runs.count()).toBe(1);
+    v2.close();
+  });
+
+  it('une future version du schéma ne perd pas l’historique', async () => {
     const name = `upgrade-${k}`;
     const v1 = new PplDB(name);
     await v1.sessions.put({ id: 'keep', day: 'push', date: '2026-12-07', status: 'done', entries: [], note: '', feeling: 7, createdAt: 1, updatedAt: 1 });
@@ -107,7 +127,8 @@ describe('base locale', () => {
     const { default: Dexie } = await import('dexie');
     const v2 = new Dexie(name);
     v2.version(1).stores({ exercises: 'id, day, order', sessions: 'id, date, day, status', jokers: 'id, week', kv: 'key' });
-    v2.version(2).stores({ sessions: 'id, date, day, status, updatedAt' });
+    v2.version(2).stores({ runs: 'id, date' });
+    v2.version(3).stores({ sessions: 'id, date, day, status, updatedAt' });
     expect(await v2.table('sessions').get('keep')).toMatchObject({ feeling: 7 });
     v2.close();
   });

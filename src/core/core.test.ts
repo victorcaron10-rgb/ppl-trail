@@ -282,7 +282,7 @@ describe('suggestions de progression', () => {
 });
 
 describe('sauvegarde', () => {
-  const data = makeBackup({ exercises: starterProgram(), sessions: [sess('push', '2026-12-07', { a: [[15, 10]] })], jokers: [joker('2026-W49')], settings: DEFAULT_SETTINGS(1) });
+  const data = makeBackup({ exercises: starterProgram(), sessions: [sess('push', '2026-12-07', { a: [[15, 10]] })], jokers: [joker('2026-W49')], runs: [], settings: DEFAULT_SETTINGS(1) });
   it('aller-retour JSON sans perte', () => {
     const back = parseBackup(JSON.stringify(data));
     expect(back.sessions).toEqual(data.sessions);

@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { YMD } from '../core/dates';
 import type { Stats } from '../core/stats';
-import type { Exercise, Joker, Session, Settings } from '../core/types';
+import type { Exercise, Joker, Run, Session, Settings } from '../core/types';
 
 export interface Toast {
   msg: string;
@@ -12,6 +12,7 @@ export interface AppData {
   exercises: Exercise[];
   sessions: Session[];
   jokers: Joker[];
+  runs: Run[];
   settings: Settings;
   stats: Stats;
   today: YMD;

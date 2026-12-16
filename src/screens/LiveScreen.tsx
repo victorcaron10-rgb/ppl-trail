@@ -84,7 +84,7 @@ export default function LiveScreen({ id }: { id: string }) {
   const projectedEnd = (s.startedAt ?? now) + (elapsed + remaining) * 1000;
   const totalSets = s.entries.reduce((n, e) => n + e.sets.length, 0);
   const doneSets = s.entries.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0);
-  const overBudget = s.startedAt !== undefined && elapsed + remaining > SESSION_BUDGET + 60;
+  const overBudget = s.startedAt !== undefined && !s.budgetDismissed && elapsed + remaining > SESSION_BUDGET + 60;
 
   const goWork = (x: Session, c: Cursor | null) => setLive(x, c ? { phase: 'work', e: c.e, s: c.s } : { phase: 'finish', e: live.e, s: live.s });
 
@@ -106,7 +106,9 @@ export default function LiveScreen({ id }: { id: string }) {
 
   const budgetBanner = overBudget && cur && (
     <div className="banner lv-budget">
-      <span className="t">Fin estimée {clock(projectedEnd)} : au-delà d’1 h.</span>
+      <span className="t">Fin estimée {clock(projectedEnd)} : au-delà d’1 h. Pas grave, c’est toi qui vois.</span>
+      <div className="row-actions" style={{ marginTop: 0 }}>
+      <button className="btn small" onClick={() => update((x) => void (x.budgetDismissed = true))}>Ignorer</button>
       <button
         className="btn small"
         onClick={() => {
@@ -119,6 +121,7 @@ export default function LiveScreen({ id }: { id: string }) {
       >
         Retirer 1 série
       </button>
+      </div>
     </div>
   );
 

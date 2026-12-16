@@ -5,11 +5,13 @@ import { formatDayMonth, formatShort, parseWeekKey, weekKey, weekMonday, weekMon
 import { isRestWeek } from '../core/race';
 import { DAY_LABEL, DAYS, type JokerReason } from '../core/types';
 import { addJoker, removeJoker } from '../db';
+import { liveRuns, runsOfWeek, runTotals, pace } from '../core/extras';
+import { RUN_TYPE_LABEL } from '../core/types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export default function Year() {
-  const { stats, today, sessions, settings } = useApp();
+  const { stats, today, sessions, settings, runs } = useApp();
   const [year, setYear] = useState(parseWeekKey(weekKey(today)).year);
   const [open, setOpen] = useState<WeekKey | null>(null);
   const current = weekKey(today);
@@ -20,7 +22,8 @@ export default function Year() {
   const completeWeeks = keys.filter((k) => stats.weeks.get(k)?.complete).length;
   const byDay = DAYS.map((d) => yearDone.filter((s) => s.day === d).length);
   const yearXp = yearDone.reduce((a, s) => a + (stats.xpBySession.get(s.id) ?? 0), 0) + completeWeeks * 150;
-  const hasData = sessions.length > 0;
+  const hasData = sessions.length > 0 || runs.length > 0;
+  const yr = runTotals(liveRuns(runs).filter((r) => weekKey(r.date).startsWith(`${year}-`)));
 
   return (
     <div className="page">
@@ -47,6 +50,8 @@ export default function Year() {
       </div>
       <p className="small muted" style={{ textAlign: 'center' }}>
         {DAYS.map((d, i) => `${DAY_LABEL[d]} ${byDay[i]}`).join(' · ')}
+        <br />
+        Course : {(Math.round(yr.km * 10) / 10).toLocaleString('fr-FR')} km · {yr.dplus.toLocaleString('fr-FR')} m D+ · {yr.count} sortie{yr.count > 1 ? "s" : ""}
       </p>
 
       <div className="weeks">
@@ -66,6 +71,10 @@ export default function Year() {
               <span className="n">{parseWeekKey(k).week}</span>
               {st === 'joker' && <span className="mark">J</span>}
               {st !== 'joker' && !w?.complete && isRestWeek(settings.raceDate, k) && <span className="mark">R</span>}
+              {(() => {
+                const km = runTotals(runsOfWeek(runs, k)).km;
+                return km > 0 ? <span className="km">{Math.round(km)} km</span> : null;
+              })()}
               <span className="bars">
                 {DAYS.map((d) => (
                   <i key={d} className={w?.days.includes(d) ? 'on' : ''} />
@@ -80,6 +89,7 @@ export default function Year() {
         <span style={{ color: 'var(--accent)' }}>■ complète</span>
         <span>J joker</span>
         <span>R repos course</span>
+        <span style={{ color: 'var(--pine)' }}>km course à pied</span>
       </div>
       {!hasData && <p className="muted">Ton année se remplira au fil des séances.</p>}
 
@@ -91,7 +101,8 @@ export default function Year() {
 const REASONS: JokerReason[] = ['maladie', 'travail', 'récupération'];
 
 function WeekSheet({ k, onClose }: { k: WeekKey; onClose: () => void }) {
-  const { stats, today, go, jokers, settings, toast } = useApp();
+  const { stats, today, go, jokers, settings, toast, runs } = useApp();
+  const wRuns = runsOfWeek(runs, k);
   const w = stats.weeks.get(k);
   const st = stats.weekStatus.get(k);
   const current = weekKey(today);
@@ -121,6 +132,18 @@ function WeekSheet({ k, onClose }: { k: WeekKey; onClose: () => void }) {
         </ul>
       ) : (
         <p>Aucune séance validée.</p>
+      )}
+      {wRuns.length > 0 && (
+        <ul className="list">
+          {wRuns.map((r) => (
+            <li key={r.id}>
+              <button className="item" onClick={() => go('progres/course')}>
+                <span className="tag" style={{ background: 'var(--pine)' }}>{RUN_TYPE_LABEL[r.type].split(' ')[0]}</span>
+                <span>{formatShort(r.date)} · {String(r.distance).replace('.', ',')} km · {r.elevation} m D+ · {pace(r.distance, r.duration)}/km</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       {jokerHere && (
         <div className="banner">

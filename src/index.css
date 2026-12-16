@@ -329,3 +329,20 @@ input[type='file'] { display: none; }
 .lv-go .lv-next, .lv-go .lv-adj button, .lv-go .lv-top .back, .lv-go .stepper { border-color: var(--accent-ink); }
 .lv-go .stepper button { background: rgba(255,255,255,.2); }
 .lv-go .dock { background: var(--accent); border-color: var(--accent-ink); }
+
+/* Course & économies */
+.seg-wrap { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+.seg-wrap button + button { border-left: 0; }
+.seg-wrap button:nth-child(even) { border-left: 2px solid var(--ink); }
+.seg-wrap button:nth-child(n+3) { border-top: 2px solid var(--ink); }
+.savings {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; margin-top: 22px; text-align: left;
+  border: 3px solid var(--pine); background: transparent; padding: 12px 14px; position: relative; overflow: hidden;
+}
+.savings .kicker { color: var(--pine); }
+.savings .eur { font-size: 64px; font-weight: 800; line-height: .95; color: var(--pine); }
+.run-bars rect.b { fill: var(--accent); }
+.run-bars rect.bg { fill: var(--paper-2); }
+.run-bars text { fill: var(--ink-2); font-family: var(--display); font-weight: 700; font-size: 12px; }
+.wk .km { font-family: var(--display); font-weight: 800; font-size: 11px; line-height: 1; color: var(--pine); text-align: left; }
+.wk.complete .km { color: var(--accent-ink); }

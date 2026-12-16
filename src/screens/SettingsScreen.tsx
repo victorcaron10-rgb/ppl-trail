@@ -4,9 +4,11 @@ import { fmtTime, Sheet } from '../app/ui';
 import { BackupError, parseBackup, SCHEMA_VERSION } from '../core/backup';
 import { diffDays, formatLong, formatShort } from '../core/dates';
 import { DAY_LABEL, DAYS, uid, type Day, type Exercise } from '../core/types';
+import { savings, savingsStart } from '../core/extras';
+import { purgeRun, restoreRun } from '../db';
 import { exportData, importData, markBackedUp, moveExercise, purgeSession, restoreSession, saveExercise, saveSettings } from '../db';
 
-function NumField({ label, value, onCommit, step = 1 }: { label: string; value: number; onCommit: (n: number) => void; step?: number }) {
+function NumField({ label, value, onCommit, step = 1, allowZero = false }: { label: string; value: number; onCommit: (n: number) => void; step?: number; allowZero?: boolean }) {
   const [v, setV] = useState(String(value).replace('.', ','));
   return (
     <label className="field">
@@ -18,7 +20,7 @@ function NumField({ label, value, onCommit, step = 1 }: { label: string; value: 
         onChange={(e) => setV(e.target.value)}
         onBlur={() => {
           const n = Number(v.replace(',', '.'));
-          if (Number.isFinite(n) && n > 0) onCommit(n);
+          if (Number.isFinite(n) && (n > 0 || (allowZero && n === 0))) onCommit(n);
           else setV(String(value));
         }}
       />
@@ -27,7 +29,8 @@ function NumField({ label, value, onCommit, step = 1 }: { label: string; value: 
 }
 
 export default function SettingsScreen() {
-  const { settings, exercises, sessions, today, toast, theme, setTheme } = useApp();
+  const { settings, exercises, sessions, runs, today, toast, theme, setTheme } = useApp();
+  const runTrash = runs.filter((r) => r.deletedAt);
   const [day, setDay] = useState<Day>('push');
   const [editing, setEditing] = useState<Exercise | null>(null);
   const [pendingImport, setPendingImport] = useState<{ text: string; summary: string } | null>(null);
@@ -66,7 +69,7 @@ export default function SettingsScreen() {
     try {
       const d = parseBackup(text);
       const done = d.sessions.filter((s) => s.status === 'done' && !s.deletedAt).length;
-      setPendingImport({ text, summary: `${done} séances validées, ${d.exercises.length} exercices, ${d.jokers.length} jokers (exporté le ${new Date(d.exportedAt).toLocaleDateString('fr-FR')}).` });
+      setPendingImport({ text, summary: `${done} séances validées, ${d.runs.length} sorties course, ${d.exercises.length} exercices, ${d.jokers.length} jokers (exporté le ${new Date(d.exportedAt).toLocaleDateString('fr-FR')}).` });
     } catch (e) {
       toast({ msg: e instanceof BackupError ? e.message : 'Fichier illisible.' });
     }
@@ -162,6 +165,17 @@ export default function SettingsScreen() {
         </button>
       )}
 
+      <h2 className="section">Sans salle</h2>
+      <div className="grid2">
+        <NumField key={`g${settings.gymMonthly}`} label="Abonnement évité €/mois" value={settings.gymMonthly} onCommit={(n) => saveSettings({ gymMonthly: n })} />
+        <label className="field">
+          <span>Depuis le</span>
+          <input type="date" value={savingsStart(settings)} max={today} onChange={(e) => e.target.value && saveSettings({ gymSince: e.target.value })} />
+        </label>
+      </div>
+      <NumField key={`q${settings.equipmentCost}`} label="Matériel acheté (€, facultatif)" value={settings.equipmentCost} allowZero onCommit={(n) => saveSettings({ equipmentCost: n })} />
+      <p className="small muted">Cumul au jour près : {savings(settings, today).toLocaleString('fr-FR')} € économisés.</p>
+
       <h2 className="section">Affichage</h2>
       <div className="seg">
         {(['auto', 'light', 'dark'] as Theme[]).map((t) => (
@@ -181,6 +195,28 @@ export default function SettingsScreen() {
       </div>
       <input ref={fileRef} type="file" accept="application/json,.json" onChange={(e) => onFile(e.target.files?.[0])} />
 
+      {runTrash.length > 0 && (
+        <>
+          <h2 className="section">Sorties supprimées</h2>
+          <ul className="list">
+            {runTrash.map((r) => (
+              <li key={r.id} className="ex-row">
+                <span className="nm">{formatShort(r.date)} · {String(r.distance).replace('.', ',')} km</span>
+                <button className="btn small" onClick={() => restoreRun(r.id)}>Restaurer</button>
+                <button
+                  className="btn small danger"
+                  aria-label="Supprimer définitivement"
+                  onClick={() => {
+                    if (confirm(`Supprimer définitivement la sortie du ${formatLong(r.date)} ? C’est irréversible.`)) void purgeRun(r.id);
+                  }}
+                >
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {trash.length > 0 && (
         <>
           <h2 className="section">Corbeille</h2>

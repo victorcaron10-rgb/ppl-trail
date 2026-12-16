@@ -8,6 +8,7 @@ import {
   type Day,
   type Exercise,
   type Joker,
+  type Run,
   type Session,
   type SetEntry,
   type Settings,
@@ -23,6 +24,7 @@ export class PplDB extends Dexie {
   exercises!: Table<Exercise, string>;
   sessions!: Table<Session, string>;
   jokers!: Table<Joker, string>;
+  runs!: Table<Run, string>;
   kv!: Table<KV, string>;
 
   constructor(name = 'ppl-trail') {
@@ -35,6 +37,8 @@ export class PplDB extends Dexie {
       jokers: 'id, week',
       kv: 'key',
     });
+    // v2 : suivi de course à pied (ajout d'une table, rien n'est touché ailleurs)
+    this.version(2).stores({ runs: 'id, date' });
   }
 }
 
@@ -147,13 +151,14 @@ export async function removeJoker(id: string) {
 
 // ── Sauvegarde ────────────────────────────────────────────────────────────
 export async function exportData(now = new Date()): Promise<BackupData> {
-  const [exercises, sessions, jokers, settings] = await Promise.all([
+  const [exercises, sessions, jokers, runs, settings] = await Promise.all([
     db.exercises.toArray(),
     db.sessions.toArray(),
     db.jokers.toArray(),
+    db.runs.toArray(),
     getSettings(),
   ]);
-  return makeBackup({ exercises, sessions, jokers, settings }, now);
+  return makeBackup({ exercises, sessions, jokers, runs, settings }, now);
 }
 
 export async function markBackedUp(now = Date.now()) {
@@ -163,8 +168,9 @@ export async function markBackedUp(now = Date.now()) {
 /** Remplace toutes les données par celles du fichier (après confirmation côté UI). */
 export async function importData(text: string) {
   const d = parseBackup(text);
-  await db.transaction('rw', [db.exercises, db.sessions, db.jokers, db.kv], async () => {
-    await Promise.all([db.exercises.clear(), db.sessions.clear(), db.jokers.clear()]);
+  await db.transaction('rw', [db.exercises, db.sessions, db.jokers, db.runs, db.kv], async () => {
+    await Promise.all([db.exercises.clear(), db.sessions.clear(), db.jokers.clear(), db.runs.clear()]);
+    await db.runs.bulkPut(d.runs);
     await db.exercises.bulkPut(d.exercises);
     await db.sessions.bulkPut(d.sessions);
     await db.jokers.bulkPut(d.jokers);
@@ -189,4 +195,21 @@ export async function moveExercise(id: string, dir: -1 | 1) {
     [list[i], list[j]] = [list[j], list[i]];
     await db.exercises.bulkPut(list.map((x, k) => ({ ...x, order: k })));
   });
+}
+
+// ── Course à pied ─────────────────────────────────────────────────────────
+export async function saveRun(r: Run) {
+  await db.runs.put({ ...r, updatedAt: Date.now() });
+}
+export async function softDeleteRun(id: string) {
+  await db.runs.update(id, { deletedAt: Date.now() });
+}
+export async function restoreRun(id: string) {
+  const r = await db.runs.get(id);
+  if (!r) return;
+  const { deletedAt: _d, ...rest } = r;
+  await db.runs.put(rest);
+}
+export async function purgeRun(id: string) {
+  await db.runs.delete(id);
 }

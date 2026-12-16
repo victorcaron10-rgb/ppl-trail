@@ -1,8 +1,8 @@
 import { isYMD } from './dates';
-import { DEFAULT_SETTINGS, type Exercise, type Joker, type Session, type Settings } from './types';
+import { DEFAULT_SETTINGS, type Exercise, type Joker, type Run, type Session, type Settings } from './types';
 
 /** Version du format des données. À incrémenter avec une migration, jamais en effaçant. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 export const APP_ID = 'ppl-trail';
 
 export interface BackupData {
@@ -12,6 +12,7 @@ export interface BackupData {
   exercises: Exercise[];
   sessions: Session[];
   jokers: Joker[];
+  runs: Run[];
   settings: Settings;
 }
 
@@ -20,7 +21,10 @@ export function makeBackup(d: Omit<BackupData, 'app' | 'schemaVersion' | 'export
 }
 
 /** Migrations successives : migrations[n] transforme la version n en n+1. */
-const migrations: Record<number, (d: any) => any> = {};
+const migrations: Record<number, (d: any) => any> = {
+  // v1 → v2 : ajout du suivi de course à pied
+  1: (d) => ({ ...d, runs: [] }),
+};
 
 export class BackupError extends Error {}
 
@@ -38,7 +42,7 @@ export function parseBackup(text: string): BackupData {
   if (v > SCHEMA_VERSION) throw new BackupError('Sauvegarde créée par une version plus récente de l’app : mets l’app à jour.');
   while (v < SCHEMA_VERSION) d = migrations[v++](d);
 
-  if (!Array.isArray(d.exercises) || !Array.isArray(d.sessions) || !Array.isArray(d.jokers)) {
+  if (!Array.isArray(d.exercises) || !Array.isArray(d.sessions) || !Array.isArray(d.jokers) || !Array.isArray(d.runs)) {
     throw new BackupError('Sauvegarde incomplète.');
   }
   for (const e of d.exercises) {
@@ -53,6 +57,9 @@ export function parseBackup(text: string): BackupData {
   }
   for (const j of d.jokers) {
     if (typeof j?.id !== 'string' || !/^\d{4}-W\d{2}$/.test(j.week)) throw new BackupError('Joker invalide dans la sauvegarde.');
+  }
+  for (const r of d.runs) {
+    if (typeof r?.id !== 'string' || !isYMD(r.date) || typeof r.distance !== 'number') throw new BackupError('Sortie de course invalide dans la sauvegarde.');
   }
   const settings: Settings = { ...DEFAULT_SETTINGS(), ...(d.settings ?? {}) };
   return { ...d, schemaVersion: SCHEMA_VERSION, settings };

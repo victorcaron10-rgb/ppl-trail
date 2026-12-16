@@ -55,6 +55,8 @@ export interface Session {
   finishedAt?: number;
   /** état du mode guidé, pour reprendre exactement où on en était */
   live?: LiveState;
+  /** l'alerte « au-delà d'1 h » a été ignorée pour cette séance */
+  budgetDismissed?: boolean;
 }
 
 export type LivePhase = 'ready' | 'warmup' | 'work' | 'rest' | 'finish';
@@ -94,6 +96,32 @@ export interface Settings {
   lastBackup: number | null;
   /** première ouverture de l'app */
   createdAt: number;
+  /** abonnement de salle évité (€ / mois) */
+  gymMonthly: number;
+  /** date à partir de laquelle on compte l'économie (null = première ouverture) */
+  gymSince: YMD | null;
+  /** coût du matériel acheté, pour voir quand il est amorti (0 = masqué) */
+  equipmentCost: number;
+}
+
+export type RunType = 'footing' | 'trail' | 'fractionné' | 'longue';
+export const RUN_TYPE_LABEL: Record<RunType, string> = { footing: 'Footing', trail: 'Trail', fractionné: 'Fractionné', longue: 'Sortie longue' };
+
+export interface Run {
+  id: string;
+  date: YMD;
+  type: RunType;
+  /** km */
+  distance: number;
+  /** m D+ */
+  elevation: number;
+  /** secondes */
+  duration: number;
+  feeling: number | null;
+  note: string;
+  createdAt: number;
+  updatedAt: number;
+  deletedAt?: number;
 }
 
 export const DEFAULT_SETTINGS = (now = Date.now()): Settings => ({
@@ -108,6 +136,9 @@ export const DEFAULT_SETTINGS = (now = Date.now()): Settings => ({
   finishedRaces: [],
   lastBackup: null,
   createdAt: now,
+  gymMonthly: 50,
+  gymSince: null,
+  equipmentCost: 0,
 });
 
 export const uid = () =>
