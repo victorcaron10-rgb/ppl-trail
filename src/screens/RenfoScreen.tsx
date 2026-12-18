@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../app/context';
+import { FigureButton } from '../figures/FigureView';
+import { RENFO_FIGURES } from '../figures/library';
 import { bell, tick, unlockAudio, useWakeLock } from '../app/device';
 import { fmtTime } from '../app/ui';
 import { formatShort, weekKey } from '../core/dates';
@@ -129,9 +131,12 @@ export default function RenfoScreen() {
         {advice === 'rest' && <div className="banner"><span className="t">Semaine de course : le renfo est optionnel, garde tes jambes fraîches.</span></div>}
         {advice === 'light' && <div className="banner"><span className="t">Affûtage : 1 seul tour suffit, sans aller chercher la fatigue.</span></div>}
         <ol className="lv-plan">
-          {r.moves.map((m) => (
+          {r.moves.map((m, i) => (
             <li key={m.name}>
-              <span className="nm">{m.name}{m.sides ? ' · 2 côtés' : ''}</span>
+              <span className="nm fig-row">
+                <span>{m.name}{m.sides ? ' · 2 côtés' : ''}</span>
+                <FigureButton title={m.name} fig={RENFO_FIGURES[`${r.id}${i + 1}`]} cue={m.cue} />
+              </span>
               <span className="small muted">{m.cue}</span>
             </li>
           ))}
@@ -244,6 +249,7 @@ export default function RenfoScreen() {
         <>
           <div className="lv-name">{move.name}</div>
           <p className="rf-cue">{move.cue}</p>
+          <FigureButton className="rf-fig" title={move.name} fig={RENFO_FIGURES[`${live.routine}${st.move + 1}`]} cue={move.cue} />
           {move.sides && <div className="rf-side">{secondSide ? '→ 2e côté' : '1er côté'}</div>}
         </>
       ) : (
@@ -252,7 +258,10 @@ export default function RenfoScreen() {
           {upcoming && (
             <div className="lv-next">
               <div className="kicker">Ensuite</div>
-              <div className="nm">{upcoming.name}</div>
+              <div className="nm fig-row">
+                <span>{upcoming.name}</span>
+                <FigureButton title={upcoming.name} fig={RENFO_FIGURES[`${live.routine}${nextWork!.move + 1}`]} cue={upcoming.cue} />
+              </div>
               <div className="small">{upcoming.cue}</div>
             </div>
           )}

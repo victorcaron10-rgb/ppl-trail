@@ -388,3 +388,31 @@ table.plan tr.ph-affûtage td:nth-child(2), table.plan tr.ph-course td:nth-child
 .rf-dots span.on { background: var(--accent); border-color: var(--accent); }
 .rf-dots .num { font-size: 26px; font-weight: 800; margin-left: 4px; }
 .list .item .chev { background: none; border: none; color: var(--ink-2); font-size: 24px; margin-left: auto; padding: 0 6px; }
+
+/* Schémas d'exercices */
+.fig-btn { background: none; border: 2px solid var(--ink-2); color: var(--ink-2); font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 13px; padding: 5px 10px; min-height: 32px; }
+.figs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 8px; }
+.figs.one { grid-template-columns: 1fr; }
+.figs figure { margin: 0; background: var(--paper-2); padding: 6px 6px 4px; }
+.figs figcaption { font-size: 14px; line-height: 1.25; padding: 4px 2px 2px; }
+.figs figcaption b { font-family: var(--display); color: var(--accent); margin-right: 2px; }
+svg.fig { width: 100%; height: auto; display: block; max-height: 260px; }
+.fig path, .fig line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.fig .floor { stroke: var(--ink-2); stroke-width: 3; opacity: .5; }
+.fig .prop { fill: var(--line); stroke: var(--ink-2); stroke-width: 2; }
+.fig .prop-l { stroke: var(--ink-2); opacity: .8; }
+.fig .bar { stroke: var(--ink); stroke-width: 6; }
+.fig .near path { stroke: var(--ink); stroke-width: 7; }
+.fig .far path { stroke: var(--ink-2); stroke-width: 7; opacity: .45; }
+.fig .hl path { stroke: var(--accent); stroke-width: 7; }
+.fig .torso { stroke-width: 10 !important; }
+.fig .head { fill: var(--ink); }
+.fig .db { fill: var(--ink); stroke: var(--paper-2); stroke-width: 2; }
+.fig .kb circle { fill: var(--ink); }
+.fig .kb path { stroke: var(--ink); stroke-width: 3; }
+.fig-cue { font-size: 17px; line-height: 1.4; }
+
+.fig-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.fig-row > span { min-width: 0; }
+.fig-row .fig-btn { flex: none; }
+.rf-fig { margin: 0 0 6px 8px; }

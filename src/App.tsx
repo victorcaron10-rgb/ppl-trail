@@ -13,6 +13,7 @@ import SessionScreen from './screens/SessionScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import Year from './screens/Year';
 import RenfoScreen from './screens/RenfoScreen';
+import Gallery from './figures/Gallery';
 
 const readHash = () => window.location.hash.replace(/^#\/?/, '');
 
@@ -96,7 +97,8 @@ export default function App() {
   const inSession = ((screen === 'seance' || screen === 'live' || screen === 'prep') && arg) || screen === 'renfo';
 
   let content;
-  if (screen === 'renfo') content = <RenfoScreen />;
+  if (import.meta.env.DEV && screen === 'schemas') content = <Gallery />;
+  else if (screen === 'renfo') content = <RenfoScreen />;
   else if (inSession && screen === 'prep') content = <LiveScreen key={'prep-' + arg} day={arg as Day} />;
   else if (inSession && screen === 'live') content = <LiveScreen key={arg} id={arg} />;
   else if (inSession) content = <SessionScreen key={arg} id={arg} />;

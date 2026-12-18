@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../app/context';
+import { FigureButton } from '../figures/FigureView';
+import { figureFor } from '../figures/library';
 import { fmtKg, fmtTime, Icon, Sheet, Stepper } from '../app/ui';
 import { formatLong, isoWeek } from '../core/dates';
 import { isHalvingPeriod, isTaperDay } from '../core/race';
@@ -182,7 +184,10 @@ export default function SessionScreen({ id }: { id: string }) {
         const wLabel = ex.load === 'bodyweight' ? 'Lest kg' : 'kg / haltère';
         return (
           <section className="ex" key={entry.exerciseId + ei}>
-            <div className="ex-name">{ex.name}</div>
+            <div className="ex-name fig-row">
+              <span>{ex.name}</span>
+              <FigureButton title={ex.name} fig={figureFor(ex.name)?.fig} cue={figureFor(ex.name)?.cue} />
+            </div>
             <div className="ex-meta">
               {ex.sets} × {ex.repMin}-{ex.repMax} {unit}
               {ex.perSide ? ' par côté' : ''} · repos {fmtTime(ex.rest)}

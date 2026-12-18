@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../app/context';
+import { FigureButton } from '../figures/FigureView';
+import { figureFor } from '../figures/library';
 import { bell, tick, unlockAudio, useWakeLock } from '../app/device';
 import { fmtKg, fmtTime, Stepper } from '../app/ui';
 import { validateWithSummary } from '../app/validate';
@@ -411,9 +413,12 @@ export default function LiveScreen({ id, day }: { id?: string; day?: Day }) {
         Exercice {exIndex}/{s.entries.length} · Série {cur.s + 1}/{entry.sets.length}
       </div>
       <h1 className="lv-name">{ex.name}</h1>
-      <div className="ex-meta">
-        Objectif {ex.repMin}-{ex.repMax} {unit}
-        {ex.perSide ? ' par côté' : ''} · repos {fmtTime(ex.rest)}
+      <div className="ex-meta fig-row">
+        <span>
+          Objectif {ex.repMin}-{ex.repMax} {unit}
+          {ex.perSide ? ' par côté' : ''} · repos {fmtTime(ex.rest)}
+        </span>
+        <FigureButton title={ex.name} fig={figureFor(ex.name)?.fig} cue={figureFor(ex.name)?.cue} />
       </div>
       {lastSame && (
         <div className="ex-last">
