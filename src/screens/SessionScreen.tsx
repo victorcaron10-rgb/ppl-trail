@@ -70,7 +70,7 @@ function useTimer(): [TimerState | null, (t: TimerState | null) => void] {
 
 // ── Écran séance ─────────────────────────────────────────────────────────
 export default function SessionScreen({ id }: { id: string }) {
-  const { exercises, sessions, settings, today, go, toast, jokers } = useApp();
+  const { exercises, sessions, settings, today, go, toast, jokers, renfos } = useApp();
   const [s, setS] = useState<Session | null | undefined>(undefined);
   const [timer, setTimer] = useTimer();
   const [askDelete, setAskDelete] = useState(false);
@@ -112,7 +112,7 @@ export default function SessionScreen({ id }: { id: string }) {
   const legsOptional = s.day === 'legs' && isTaperDay(settings.raceDate, s.date);
 
   const doValidate = async () => {
-    const msg = await validateWithSummary(s, { sessions, jokers, settings, today });
+    const msg = await validateWithSummary(s, { sessions, jokers, settings, today, renfos });
     if (!msg) return toast({ msg: 'Coche au moins une série avant de valider.' });
     setTimer(null);
     toast({ msg });

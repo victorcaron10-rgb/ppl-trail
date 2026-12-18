@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import type { Renfo } from './core/renfo';
 import { makeBackup, parseBackup, type BackupData } from './core/backup';
 import { starterProgram } from './core/program';
 import { isDone, sortChrono } from './core/stats';
@@ -25,6 +26,7 @@ export class PplDB extends Dexie {
   sessions!: Table<Session, string>;
   jokers!: Table<Joker, string>;
   runs!: Table<Run, string>;
+  renfos!: Table<Renfo, string>;
   kv!: Table<KV, string>;
 
   constructor(name = 'ppl-trail') {
@@ -39,6 +41,8 @@ export class PplDB extends Dexie {
     });
     // v2 : suivi de course à pied (ajout d'une table, rien n'est touché ailleurs)
     this.version(2).stores({ runs: 'id, date' });
+    // v3 : renfo course (ajout d'une table)
+    this.version(3).stores({ renfos: 'id, date' });
   }
 }
 
@@ -151,14 +155,15 @@ export async function removeJoker(id: string) {
 
 // ── Sauvegarde ────────────────────────────────────────────────────────────
 export async function exportData(now = new Date()): Promise<BackupData> {
-  const [exercises, sessions, jokers, runs, settings] = await Promise.all([
+  const [exercises, sessions, jokers, runs, renfos, settings] = await Promise.all([
     db.exercises.toArray(),
     db.sessions.toArray(),
     db.jokers.toArray(),
     db.runs.toArray(),
+    db.renfos.toArray(),
     getSettings(),
   ]);
-  return makeBackup({ exercises, sessions, jokers, runs, settings }, now);
+  return makeBackup({ exercises, sessions, jokers, runs, renfos, settings }, now);
 }
 
 export async function markBackedUp(now = Date.now()) {
@@ -168,9 +173,10 @@ export async function markBackedUp(now = Date.now()) {
 /** Remplace toutes les données par celles du fichier (après confirmation côté UI). */
 export async function importData(text: string) {
   const d = parseBackup(text);
-  await db.transaction('rw', [db.exercises, db.sessions, db.jokers, db.runs, db.kv], async () => {
-    await Promise.all([db.exercises.clear(), db.sessions.clear(), db.jokers.clear(), db.runs.clear()]);
+  await db.transaction('rw', [db.exercises, db.sessions, db.jokers, db.runs, db.renfos, db.kv], async () => {
+    await Promise.all([db.exercises.clear(), db.sessions.clear(), db.jokers.clear(), db.runs.clear(), db.renfos.clear()]);
     await db.runs.bulkPut(d.runs);
+    await db.renfos.bulkPut(d.renfos);
     await db.exercises.bulkPut(d.exercises);
     await db.sessions.bulkPut(d.sessions);
     await db.jokers.bulkPut(d.jokers);
@@ -212,4 +218,20 @@ export async function restoreRun(id: string) {
 }
 export async function purgeRun(id: string) {
   await db.runs.delete(id);
+}
+
+export async function saveRenfo(r: Renfo) {
+  await db.renfos.put(r);
+}
+export async function softDeleteRenfo(id: string) {
+  await db.renfos.update(id, { deletedAt: Date.now() });
+}
+export async function restoreRenfo(id: string) {
+  const r = await db.renfos.get(id);
+  if (!r) return;
+  const { deletedAt: _d, ...rest } = r;
+  await db.renfos.put(rest);
+}
+export async function purgeRenfo(id: string) {
+  await db.renfos.delete(id);
 }

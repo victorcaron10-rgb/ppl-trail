@@ -5,13 +5,13 @@ import { saveSession, validateSession } from '../db';
 import type { AppData } from './context';
 
 /** Valide une séance et renvoie le message de bilan (XP, records, semaine, niveau). */
-export async function validateWithSummary(s: Session, app: Pick<AppData, 'sessions' | 'jokers' | 'settings' | 'today'>): Promise<string | null> {
+export async function validateWithSummary(s: Session, app: Pick<AppData, 'sessions' | 'jokers' | 'settings' | 'today' | 'renfos'>): Promise<string | null> {
   const checked = s.entries.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0);
   if (checked === 0) return null;
-  const { sessions, jokers, settings, today } = app;
+  const { sessions, jokers, settings, today, renfos } = app;
   const others = sessions.filter((x) => x.id !== s.id);
-  const before = computeStats(others, jokers, settings, today);
-  const after = computeStats([...others, { ...s, status: 'done', validatedAt: Date.now() }], jokers, settings, today);
+  const before = computeStats(others, jokers, settings, today, renfos);
+  const after = computeStats([...others, { ...s, status: 'done', validatedAt: Date.now() }], jokers, settings, today, renfos);
   const { live: _live, ...rest } = s;
   await saveSession({ ...rest, finishedAt: s.startedAt ? (s.finishedAt ?? Date.now()) : undefined });
   await validateSession(s.id);

@@ -7,6 +7,7 @@ import { DAY_LABEL, DAYS, RUN_TYPE_LABEL, type Day, type Exercise, type Run } fr
 import { CASSEL, fmtHMS, liveRuns, pace, runBadges, runTotals, weeklyKm } from '../core/extras';
 import { buildPlan, PHASE_ADVICE, PHASE_LABEL, weekProgress } from '../core/plan';
 import { parseWeekKey, weekMonday } from '../core/dates';
+import { RenfoHistory } from './RenfoScreen';
 import { weekKey } from '../core/dates';
 import { RunSheet } from '../app/RunSheet';
 
@@ -204,6 +205,7 @@ function RunProgress() {
       <p className="legend"><span>km par semaine · 12 dernières semaines (n° de semaine)</span></p>
       <button className="btn primary block" style={{ marginTop: 12 }} onClick={() => setEdit('new')}>+ Ajouter une sortie</button>
       <PlanTable />
+      <RenfoHistory />
       <h2 className="section">Badges course</h2>
       <div className="badges">
         {runBadges(runs).map((b) => (

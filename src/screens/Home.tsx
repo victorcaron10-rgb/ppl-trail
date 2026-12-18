@@ -7,6 +7,7 @@ import { daysToRace, racePhase, requiredDays } from '../core/race';
 import { levelFor } from '../core/stats';
 import { DAY_LABEL, DAYS, type Day, type Session } from '../core/types';
 import { createSession } from '../db';
+import { RenfoBlock } from './RenfoScreen';
 import { fmtDuration } from '../core/live';
 import { CASSEL, equipmentPaidOn, runBadges, runTotals, savings } from '../core/extras';
 import { buildPlan, PHASE_ADVICE, PHASE_LABEL, recentBest, weekProgress } from '../core/plan';
@@ -154,6 +155,9 @@ export default function Home() {
           <div className="small muted">{stats.done.length} séance{stats.done.length > 1 ? 's' : ''} au total</div>
         </div>
       </div>
+
+      <h2 className="section">Renfo course</h2>
+      <RenfoBlock />
 
       <h2 className="section">Course à pied</h2>
       <RunBlock onAdd={() => setRunOpen(true)} />

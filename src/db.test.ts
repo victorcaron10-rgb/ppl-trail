@@ -10,6 +10,7 @@ import {
   PplDB,
   restoreSession,
   saveRun,
+  saveRenfo,
   saveSession,
   softDeleteSession,
   useDatabase,
@@ -118,6 +119,27 @@ describe('base locale', () => {
     v2.close();
   });
 
+  it('passage de la base v2 à v3 (renfo) sans perte, export/import compris', async () => {
+    const { default: Dexie } = await import('dexie');
+    const name = `v2to3-${k}`;
+    const old = new Dexie(name);
+    old.version(1).stores({ exercises: 'id, day, order', sessions: 'id, date, day, status', jokers: 'id, week', kv: 'key' });
+    old.version(2).stores({ runs: 'id, date' });
+    await old.table('sessions').put({ id: 'keep', day: 'push', date: '2026-12-07', status: 'done', entries: [], note: '', feeling: 7, createdAt: 1, updatedAt: 1 });
+    await old.table('runs').put({ id: 'r', date: '2026-12-08', type: 'trail', distance: 12, elevation: 300, duration: 4000, feeling: null, note: '', createdAt: 1, updatedAt: 1 });
+    old.close();
+    const v3 = new PplDB(name);
+    expect(await v3.sessions.get('keep')).toMatchObject({ feeling: 7 });
+    expect(await v3.runs.get('r')).toMatchObject({ distance: 12 });
+    expect(await v3.renfos.count()).toBe(0);
+    v3.close();
+    await saveRenfo({ id: 'rf', date: '2026-12-16', routine: 'B', rounds: 2, duration: 705, createdAt: 1 });
+    const backup = JSON.stringify(await exportData());
+    await db().renfos.clear();
+    await importData(backup);
+    expect(await db().renfos.get('rf')).toMatchObject({ routine: 'B', rounds: 2 });
+  });
+
   it('une future version du schéma ne perd pas l’historique', async () => {
     const name = `upgrade-${k}`;
     const v1 = new PplDB(name);
@@ -128,7 +150,8 @@ describe('base locale', () => {
     const v2 = new Dexie(name);
     v2.version(1).stores({ exercises: 'id, day, order', sessions: 'id, date, day, status', jokers: 'id, week', kv: 'key' });
     v2.version(2).stores({ runs: 'id, date' });
-    v2.version(3).stores({ sessions: 'id, date, day, status, updatedAt' });
+    v2.version(3).stores({ renfos: 'id, date' });
+    v2.version(4).stores({ sessions: 'id, date, day, status, updatedAt' });
     expect(await v2.table('sessions').get('keep')).toMatchObject({ feeling: 7 });
     v2.close();
   });

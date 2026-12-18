@@ -1,8 +1,9 @@
 import { isYMD } from './dates';
+import type { Renfo } from './renfo';
 import { DEFAULT_SETTINGS, type Exercise, type Joker, type Run, type Session, type Settings } from './types';
 
 /** Version du format des données. À incrémenter avec une migration, jamais en effaçant. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 export const APP_ID = 'ppl-trail';
 
 export interface BackupData {
@@ -13,6 +14,7 @@ export interface BackupData {
   sessions: Session[];
   jokers: Joker[];
   runs: Run[];
+  renfos: Renfo[];
   settings: Settings;
 }
 
@@ -24,6 +26,8 @@ export function makeBackup(d: Omit<BackupData, 'app' | 'schemaVersion' | 'export
 const migrations: Record<number, (d: any) => any> = {
   // v1 → v2 : ajout du suivi de course à pied
   1: (d) => ({ ...d, runs: [] }),
+  // v2 → v3 : ajout du renfo course
+  2: (d) => ({ ...d, renfos: [] }),
 };
 
 export class BackupError extends Error {}
@@ -42,7 +46,7 @@ export function parseBackup(text: string): BackupData {
   if (v > SCHEMA_VERSION) throw new BackupError('Sauvegarde créée par une version plus récente de l’app : mets l’app à jour.');
   while (v < SCHEMA_VERSION) d = migrations[v++](d);
 
-  if (!Array.isArray(d.exercises) || !Array.isArray(d.sessions) || !Array.isArray(d.jokers) || !Array.isArray(d.runs)) {
+  if (!Array.isArray(d.exercises) || !Array.isArray(d.sessions) || !Array.isArray(d.jokers) || !Array.isArray(d.runs) || !Array.isArray(d.renfos)) {
     throw new BackupError('Sauvegarde incomplète.');
   }
   for (const e of d.exercises) {
@@ -60,6 +64,9 @@ export function parseBackup(text: string): BackupData {
   }
   for (const r of d.runs) {
     if (typeof r?.id !== 'string' || !isYMD(r.date) || typeof r.distance !== 'number') throw new BackupError('Sortie de course invalide dans la sauvegarde.');
+  }
+  for (const r of d.renfos) {
+    if (typeof r?.id !== 'string' || !isYMD(r.date) || !['A', 'B', 'C'].includes(r.routine)) throw new BackupError('Renfo invalide dans la sauvegarde.');
   }
   const settings: Settings = { ...DEFAULT_SETTINGS(), ...(d.settings ?? {}) };
   return { ...d, schemaVersion: SCHEMA_VERSION, settings };

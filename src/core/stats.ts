@@ -1,6 +1,7 @@
 // Tout ce qui est « gagné » (XP, records, série, badges) est recalculé ici,
 // à partir de l'historique brut. Rien de tout cela n'est stocké.
 import { addWeeks, weekKey, weekMonth, type WeekKey, type YMD } from './dates';
+import { renfoXp, type Renfo } from './renfo';
 import { isRestWeek, requiredDays } from './race';
 import type { Day, Joker, Session, SetEntry, Settings } from './types';
 
@@ -93,6 +94,7 @@ export function computeStats(
   jokers: Joker[],
   settings: Pick<Settings, 'raceDate' | 'finishedRaces'>,
   today: YMD,
+  renfos: Renfo[] = [],
 ): Stats {
   const done = sessions.filter(isDone).sort(sortChrono);
   const current = weekKey(today);
@@ -168,6 +170,7 @@ export function computeStats(
     xp += v;
   }
   for (const w of weeks.values()) if (w.complete) xp += XP_WEEK;
+  xp += renfoXp(renfos);
 
   // Badges
   const firstComplete = [...weeks.values()].filter((w) => w.complete).map((w) => w.key).sort()[0];

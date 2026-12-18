@@ -61,16 +61,17 @@ describe('sauvegarde v2', () => {
   it('une sauvegarde v1 (sans course) s’importe et reçoit une liste de sorties vide', () => {
     const v1 = { app: 'ppl-trail', schemaVersion: 1, exportedAt: '', exercises: starterProgram(), sessions: [], jokers: [], settings: { step: 5 } };
     const d = parseBackup(JSON.stringify(v1));
-    expect(d.schemaVersion).toBe(2);
+    expect(d.schemaVersion).toBe(3);
+    expect(d.renfos).toEqual([]);
     expect(d.runs).toEqual([]);
     expect(d.settings.gymMonthly).toBe(50);
   });
   it('aller-retour avec des sorties', () => {
-    const b = makeBackup({ exercises: [], sessions: [], jokers: [], runs: [run('2026-12-14', 10, 150)], settings: DEFAULT_SETTINGS(1) });
+    const b = makeBackup({ exercises: [], sessions: [], jokers: [], renfos: [], runs: [run('2026-12-14', 10, 150)], settings: DEFAULT_SETTINGS(1) });
     expect(parseBackup(JSON.stringify(b)).runs).toEqual(b.runs);
   });
   it('refuse une sortie invalide', () => {
-    const b = makeBackup({ exercises: [], sessions: [], jokers: [], runs: [{ id: 'x', date: 'hier' } as unknown as Run], settings: DEFAULT_SETTINGS(1) });
+    const b = makeBackup({ exercises: [], sessions: [], jokers: [], renfos: [], runs: [{ id: 'x', date: 'hier' } as unknown as Run], settings: DEFAULT_SETTINGS(1) });
     expect(() => parseBackup(JSON.stringify(b))).toThrow(BackupError);
   });
 });

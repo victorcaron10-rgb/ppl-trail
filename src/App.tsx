@@ -12,6 +12,7 @@ import LiveScreen from './screens/LiveScreen';
 import SessionScreen from './screens/SessionScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import Year from './screens/Year';
+import RenfoScreen from './screens/RenfoScreen';
 
 const readHash = () => window.location.hash.replace(/^#\/?/, '');
 
@@ -71,12 +72,13 @@ export default function App() {
   const sessions = useLiveQuery(() => db.sessions.toArray());
   const jokers = useLiveQuery(() => db.jokers.toArray());
   const runs = useLiveQuery(() => db.runs.toArray());
+  const renfos = useLiveQuery(() => db.renfos.toArray());
   const settingsRow = useLiveQuery(() => db.kv.get('settings'));
 
   const settings: Settings = useMemo(() => ({ ...DEFAULT_SETTINGS(), ...((settingsRow?.value as Settings) ?? {}) }), [settingsRow]);
   const stats = useMemo(
-    () => computeStats(sessions ?? [], jokers ?? [], settings, today),
-    [sessions, jokers, settings, today],
+    () => computeStats(sessions ?? [], jokers ?? [], settings, today, renfos ?? []),
+    [sessions, jokers, settings, today, renfos],
   );
 
   const [toastState, setToast] = useState<Toast | null>(null);
@@ -87,14 +89,15 @@ export default function App() {
     timer.current = window.setTimeout(() => setToast(null), t.action ? 8000 : 3500);
   }, []);
 
-  if (!exercises || !sessions || !jokers || !runs || settingsRow === undefined) return null;
+  if (!exercises || !sessions || !jokers || !runs || !renfos || settingsRow === undefined) return null;
 
-  const data: AppData = { exercises, sessions, jokers, runs, settings, stats, today, go, toast, theme, setTheme };
+  const data: AppData = { exercises, sessions, jokers, runs, renfos, settings, stats, today, go, toast, theme, setTheme };
   const [screen, arg] = route.split('/');
-  const inSession = (screen === 'seance' || screen === 'live' || screen === 'prep') && arg;
+  const inSession = ((screen === 'seance' || screen === 'live' || screen === 'prep') && arg) || screen === 'renfo';
 
   let content;
-  if (inSession && screen === 'prep') content = <LiveScreen key={'prep-' + arg} day={arg as Day} />;
+  if (screen === 'renfo') content = <RenfoScreen />;
+  else if (inSession && screen === 'prep') content = <LiveScreen key={'prep-' + arg} day={arg as Day} />;
   else if (inSession && screen === 'live') content = <LiveScreen key={arg} id={arg} />;
   else if (inSession) content = <SessionScreen key={arg} id={arg} />;
   else if (screen === 'progres') content = <Progress exerciseId={arg} />;
