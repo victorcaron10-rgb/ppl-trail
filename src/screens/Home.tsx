@@ -8,6 +8,7 @@ import { levelFor } from '../core/stats';
 import { DAY_LABEL, DAYS, type Day, type Session } from '../core/types';
 import { createSession } from '../db';
 import { RenfoBlock } from './RenfoScreen';
+import { PlanSheet } from '../app/PlanSheet';
 import { fmtDuration } from '../core/live';
 import { CASSEL, equipmentPaidOn, runBadges, runTotals, savings } from '../core/extras';
 import { buildPlan, PHASE_ADVICE, PHASE_LABEL, recentBest, weekProgress } from '../core/plan';
@@ -267,6 +268,7 @@ function RunBlock({ onAdd }: { onAdd: () => void }) {
   const wk = weekKey(today);
   const plan = buildPlan({ ...settings, runs, today, baseKm: settings.runBaseKm });
   const target = plan.find((w) => w.week === wk);
+  const [planOpen, setPlanOpen] = useState(false);
   const prog = weekProgress(runs, wk);
   const best = recentBest(runs, today);
   const all = runTotals(runs);
@@ -284,7 +286,9 @@ function RunBlock({ onAdd }: { onAdd: () => void }) {
           <Gauge label="Km semaine" value={prog.km} target={target.km} unit="km" />
           <Gauge label="D+ semaine" value={prog.dplus} target={target.dplus} unit="m" />
           {target.longRun > 0 && <Gauge label="Sortie longue" value={prog.longest} target={target.longRun} unit="km" />}
-          <p className="small" style={{ margin: '8px 0 0' }}>→ {PHASE_ADVICE[target.phase][0]}</p>
+          <p className="small" style={{ margin: '8px 0 10px' }}>→ {PHASE_ADVICE[target.phase][0]}</p>
+          <button className="btn small block" onClick={() => setPlanOpen(true)}>Voir les sorties et la suite ›</button>
+          {planOpen && <PlanSheet plan={plan} week={wk} onClose={() => setPlanOpen(false)} />}
         </div>
       ) : (
         <p className="small muted">Pas de plan en cours : choisis ta prochaine course dans les réglages.</p>

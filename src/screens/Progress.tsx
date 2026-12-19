@@ -10,6 +10,7 @@ import { parseWeekKey, weekMonday } from '../core/dates';
 import { RenfoHistory } from './RenfoScreen';
 import { weekKey } from '../core/dates';
 import { RunSheet } from '../app/RunSheet';
+import { PlanSheet } from '../app/PlanSheet';
 
 function Chart({ points, ex }: { points: { date: string; best: Perf }[]; ex: Exercise }) {
   const W = 358;
@@ -243,6 +244,7 @@ function RunProgress() {
 
 function PlanTable() {
   const { runs, today, settings } = useApp();
+  const [open, setOpen] = useState<string | null>(null);
   const wk = weekKey(today);
   const plan = buildPlan({ ...settings, runs, today, baseKm: settings.runBaseKm });
   if (!plan.length) return null;
@@ -250,6 +252,7 @@ function PlanTable() {
   return (
     <>
       <h2 className="section">Plan jusqu’au jour J</h2>
+      {open && <PlanSheet plan={plan} week={open} onClose={() => setOpen(null)} />}
       <div className="plan-card">
         <div className="pc-head">
           <span className="display" style={{ fontSize: 24 }}>Cette semaine : {PHASE_LABEL[cur.phase]}</span>
@@ -258,17 +261,18 @@ function PlanTable() {
           {PHASE_ADVICE[cur.phase].map((a) => <li key={a}>{a}</li>)}
         </ul>
       </div>
+      <p className="small muted">Touche une semaine pour voir ses sorties.</p>
       <table className="plan">
         <thead>
-          <tr><th>Sem.</th><th>Phase</th><th>km</th><th>D+</th><th>Long</th></tr>
+          <tr><th>Sem.</th><th>Phase</th><th>km</th><th>D+</th><th>Long</th><th aria-hidden /></tr>
         </thead>
         <tbody>
           {plan.map((w) => {
             const done = w.week <= wk ? weekProgress(runs, w.week) : null;
             return (
-              <tr key={w.week} className={(w.week === wk ? 'cur ' : '') + (w.recovery ? 'rec ' : '') + 'ph-' + w.phase}>
+              <tr key={w.week} className={(w.week === wk ? 'cur ' : '') + (w.recovery ? 'rec ' : '') + 'ph-' + w.phase} onClick={() => setOpen(w.week)}>
                 <td>
-                  <b>{parseWeekKey(w.week).week}</b>
+                  <button className="wkb" aria-label={`Voir la semaine ${parseWeekKey(w.week).week}`}>{parseWeekKey(w.week).week}</button>
                   <br />
                   <span className="muted">{formatDayMonth(weekMonday(w.week))}</span>
                 </td>
@@ -276,6 +280,7 @@ function PlanTable() {
                 <td>{done ? <>{Math.round(done.km)}<span className="muted">/{w.km}</span></> : w.km}</td>
                 <td>{done ? <>{done.dplus}<span className="muted">/{w.dplus}</span></> : w.dplus}</td>
                 <td>{w.longRun || '–'}</td>
+                <td className="go" aria-hidden>›</td>
               </tr>
             );
           })}

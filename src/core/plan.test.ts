@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baselineKm, buildPlan, phaseFor, recentBest } from './plan';
+import { baselineKm, buildPlan, phaseFor, recentBest, weekRuns } from './plan';
 import { runBadges } from './extras';
 import type { Run } from './types';
 
@@ -54,7 +54,7 @@ describe('plan de course', () => {
   });
   it('s’appuie sur le volume réel dès 2 semaines de sorties', () => {
     const runs = [run('2026-12-08', 15), run('2026-12-10', 10), run('2026-12-01', 30), run('2026-11-24', 25)];
-    expect(baselineKm(runs, '2026-W51', 20)).toBe(20); // (25+30+25+0)/4
+    expect(baselineKm(runs, '2026-W51', 20)).toBe(27.5); // (25+30)/2, première semaine ignorée
     expect(baselineKm([run('2026-12-08', 15)], '2026-W51', 20)).toBe(20); // pas assez d'historique → valeur réglée
   });
   it('après la course, le plan s’arrête et l’app continue', () => {
@@ -82,5 +82,48 @@ describe('badges course', () => {
   });
   it('une sortie supprimée retire le badge', () => {
     expect(runBadges([{ ...run('2026-12-01', 12), deletedAt: 1 }]).every((x) => !x.earned)).toBe(true);
+  });
+});
+
+describe('volume récent et semaines allégées', () => {
+  it('ne divise pas par 4 quand il y a moins de 4 semaines saisies', () => {
+    // W48 entamée (ignorée), puis 2 semaines à 40 km
+    const runs = [run('2026-11-27', 10), run('2026-12-01', 40), run('2026-12-08', 40)];
+    expect(baselineKm(runs, '2026-W51', 25)).toBe(40);
+  });
+  it('une première semaine entamée ne fait pas chuter le plan', () => {
+    expect(baselineKm([run('2026-12-18', 8), run('2026-12-22', 40)], '2026-W53', 40)).toBe(40);
+  });
+  it('une coupure fait bien baisser le volume', () => {
+    const runs = [run('2026-11-03', 5), run('2026-11-17', 40), run('2026-11-24', 40)];
+    expect(baselineKm(runs, '2026-W51', 40)).toBe(20); // W47 40, W48 40, W49 0, W50 0
+  });
+  it('la semaine allégée garde sa date quand le temps passe', () => {
+    const at = (today: string) => buildPlan({ ...input, baseKm: 40, today }).filter((w) => w.recovery).map((w) => w.week);
+    expect(at('2026-12-16')).toEqual(['2027-W01', '2027-W05', '2027-W09']);
+    expect(at('2026-12-30')).toEqual(['2027-W01', '2027-W05', '2027-W09']);
+    expect(at('2027-01-06')[0]).toBe('2027-W01');
+  });
+});
+
+describe('détail d’une semaine', () => {
+  const race = { raceDistance: 59, raceElevation: 1210 };
+  for (const baseKm of [8, 20, 40, 70])
+    it(`les sorties retombent sur l’objectif (base ${baseKm} km)`, () => {
+      for (const w of buildPlan({ ...input, baseKm })) {
+        const list = weekRuns(w, race).filter((r) => r.kind !== 'course');
+        expect(list.reduce((a, r) => a + r.km, 0), w.week).toBe(w.km);
+        if (w.km) expect(list.reduce((a, r) => a + r.dplus, 0), w.week).toBe(w.dplus);
+        expect(list.every((r) => r.km > 0 && r.dplus >= 0), w.week).toBe(true);
+      }
+    });
+  it('contenu par phase', () => {
+    const plan = buildPlan({ ...input, baseKm: 40 });
+    const kinds = (week: string) => weekRuns(plan.find((w) => w.week === week)!, race).map((r) => r.kind);
+    expect(kinds('2026-W51')).toEqual(['longue', 'facile', 'facile', 'facile']);
+    expect(kinds('2027-W10')).toEqual(['longue', 'qualité', 'facile', 'facile']);
+    expect(kinds('2027-W15')).toEqual(['longue', 'qualité', 'facile']);
+    expect(kinds('2027-W16')).toEqual(['facile', 'facile', 'course']);
+    expect(kinds('2027-W17')).toEqual([]);
   });
 });

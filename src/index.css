@@ -416,3 +416,25 @@ svg.fig { width: 100%; height: auto; display: block; max-height: 260px; }
 .fig-row > span { min-width: 0; }
 .fig-row .fig-btn { flex: none; }
 .rf-fig { margin: 0 0 6px 8px; }
+
+/* Détail d'une semaine du plan */
+table.plan tbody tr { cursor: pointer; }
+table.plan .wkb { background: none; border: 0; padding: 0; color: inherit; font-family: var(--display); font-weight: 700; font-size: 18px; }
+table.plan td.go { color: var(--ink-2); font-size: 20px; line-height: 1; width: 14px; }
+.pw-when { margin: -4px 0 8px; }
+.pw-flag { background: var(--pine); color: var(--paper); font-weight: 600; padding: 6px 10px; margin: 0 0 8px; }
+.pw-flag.peak { background: var(--ink); }
+.pw-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); padding: 8px 0; }
+.pw-nums b { display: block; font-family: var(--display); font-weight: 800; font-size: 38px; line-height: 1; }
+.pw-nums span { font-size: 14px; color: var(--ink-2); }
+.pw-runs { list-style: none; padding: 0; margin: 6px 0 0; }
+.pw-runs li { padding: 10px 0 10px 12px; border-bottom: 1px solid var(--line); border-left: 6px solid var(--line); margin-top: 6px; }
+.pw-runs li.k-longue { border-left-color: var(--pine); }
+.pw-runs li.k-qualité, .pw-runs li.k-course { border-left-color: var(--accent); }
+.pw-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.pw-top .nm { font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 21px; line-height: 1.05; }
+.pw-top .num { font-size: 18px; white-space: nowrap; }
+.pw-p { margin: 0; line-height: 1.4; }
+.pw-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; position: sticky; bottom: calc(-18px - var(--safe-b)); margin-bottom: calc(-18px - var(--safe-b)); background: var(--paper); padding: 10px 0 calc(14px + var(--safe-b)); }
+.pw-nav .btn { padding-left: 4px; padding-right: 4px; }
+.pw-nav .btn:disabled { opacity: .3; }
