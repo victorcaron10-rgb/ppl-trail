@@ -4,7 +4,7 @@ import { fmtKg } from '../app/ui';
 import { formatDayMonth, formatShort } from '../core/dates';
 import { exerciseHistory, type Perf } from '../core/stats';
 import { DAY_LABEL, DAYS, RUN_TYPE_LABEL, type Day, type Exercise, type Run } from '../core/types';
-import { CASSEL, fmtHMS, liveRuns, pace, runBadges, runTotals, weeklyKm } from '../core/extras';
+import { CASSEL, fmtExact, fmtHMS, liveRuns, pace, runBadges, runTotals, weeklyKm } from '../core/extras';
 import { buildPlan, PHASE_ADVICE, PHASE_LABEL, weekProgress } from '../core/plan';
 import { parseWeekKey, weekMonday } from '../core/dates';
 import { RenfoHistory } from './RenfoScreen';
@@ -229,7 +229,7 @@ function RunProgress() {
                 <span>
                   <span className="sets-txt">{fmtKm(r.distance)} km · {r.elevation} m D+</span>
                   <br />
-                  <span className="small muted">{formatShort(r.date)} · {fmtHMS(r.duration)} · {pace(r.distance, r.duration)}/km</span>
+                  <span className="small muted">{formatShort(r.date)} · {fmtExact(r.duration)} · {pace(r.distance, r.duration)}/km</span>
                 </span>
                 <span className="chev">›</span>
               </button>

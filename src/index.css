@@ -438,3 +438,6 @@ table.plan td.go { color: var(--ink-2); font-size: 20px; line-height: 1; width: 
 .pw-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; position: sticky; bottom: calc(-18px - var(--safe-b)); margin-bottom: calc(-18px - var(--safe-b)); background: var(--paper); padding: 10px 0 calc(14px + var(--safe-b)); }
 .pw-nav .btn { padding-left: 4px; padding-right: 4px; }
 .pw-nav .btn:disabled { opacity: .3; }
+
+.run-pace { display: flex; justify-content: space-between; align-items: baseline; background: var(--paper-2); padding: 8px 12px; margin-bottom: 14px; }
+.run-pace .num { font-size: 30px; }

@@ -19,12 +19,13 @@ export function RunSheet({ run, onClose }: { run?: Run; onClose: () => void }) {
   const [km, setKm] = useState(run ? String(run.distance).replace('.', ',') : '');
   const [dplus, setDplus] = useState(run ? String(run.elevation) : '');
   const [h, setH] = useState(run ? String(Math.floor(run.duration / 3600)) : '');
-  const [m, setM] = useState(run ? String(Math.round((run.duration % 3600) / 60)) : '');
+  const [m, setM] = useState(run ? String(Math.floor((run.duration % 3600) / 60)) : '');
+  const [sec, setSec] = useState(run ? String(Math.round(run.duration % 60)).padStart(2, '0') : '');
   const [feeling, setFeeling] = useState<number | null>(run?.feeling ?? null);
   const [note, setNote] = useState(run?.note ?? '');
 
   const distance = num(km);
-  const seconds = ((Number(h) || 0) * 60 + (Number(m) || 0)) * 60;
+  const seconds = ((Number(h) || 0) * 60 + (Number(m) || 0)) * 60 + (Number(sec) || 0);
   const valid = distance > 0 && distance < 400 && seconds > 0;
 
   return (
@@ -62,10 +63,14 @@ export function RunSheet({ run, onClose }: { run?: Run; onClose: () => void }) {
           <span>Minutes</span>
           <input inputMode="numeric" value={m} placeholder="55" onChange={(e) => setM(e.target.value.replace(/\D/g, ''))} />
         </label>
-        <div className="field">
-          <span>Allure</span>
-          <div className="num" style={{ fontSize: 30, lineHeight: '52px' }}>{valid ? pace(distance, seconds) : '–'}</div>
-        </div>
+        <label className="field">
+          <span>Secondes</span>
+          <input inputMode="numeric" value={sec} placeholder="00" onChange={(e) => setSec(e.target.value.replace(/\D/g, ''))} />
+        </label>
+      </div>
+      <div className="run-pace">
+        <span className="kicker">Allure</span>
+        <span className="num">{valid ? `${pace(distance, seconds)} /km` : '–'}</span>
       </div>
       <div className="field">
         <span>Ressenti</span>

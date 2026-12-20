@@ -44,6 +44,15 @@ export function fmtHMS(seconds: number): string {
   return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`;
 }
 
+/** Durée exacte d'une sortie : « 55:08 » ou « 1:02:05 ». */
+export function fmtExact(seconds: number): string {
+  const t = Math.round(seconds);
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const s = String(t % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
 /** Mont Cassel, point culminant des Monts de Flandres (176 m). */
 export const CASSEL = 176;
 

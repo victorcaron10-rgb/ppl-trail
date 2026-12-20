@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { equipmentPaidOn, pace, runTotals, savings, weeklyKm } from './extras';
+import { fmtExact, equipmentPaidOn, pace, runTotals, savings, weeklyKm } from './extras';
 import { BackupError, makeBackup, parseBackup } from './backup';
 import { starterProgram } from './program';
 import { DEFAULT_SETTINGS, type Run } from './types';
@@ -34,6 +34,9 @@ describe('course à pied', () => {
   it('allure min/km', () => {
     expect(pace(10, 3300)).toBe("5'30");
     expect(pace(0, 100)).toBe('–');
+    expect(pace(10, 3308)).toBe("5'31");
+    expect(fmtExact(3308)).toBe('55:08');
+    expect(fmtExact(3725)).toBe('1:02:05');
   });
 });
 
