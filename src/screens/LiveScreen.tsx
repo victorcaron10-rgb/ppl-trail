@@ -348,7 +348,10 @@ export default function LiveScreen({ id, day }: { id?: string; day?: Day }) {
 
         <div className="lv-next">
           <div className="kicker">{newExercise ? 'Exercice suivant' : 'Prochaine série'}</div>
-          <div className="nm">{ex.name}</div>
+          <div className="nm fig-row">
+            <span>{ex.name}</span>
+            <FigureButton title={ex.name} fig={figureFor(ex.name)?.fig} cue={figureFor(ex.name)?.cue} />
+          </div>
           <div>
             Série {cur.s + 1}/{entry.sets.length}
             {ex.load !== 'none' && set.weight !== null ? ` · ${fmtKg(set.weight)} kg${ex.load === 'bodyweight' ? ' de lest' : ''}` : ''}
